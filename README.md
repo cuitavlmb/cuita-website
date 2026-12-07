@@ -30,5 +30,11 @@ The site is served by nginx from `/var/www/cuita`, next to the school app (own n
 - DNS (Hostinger): `A @ → 34.14.147.152`, `www → cuitatech.com`. Keep the MX records (email).
 
 ### Update the live site
-1. Edit locally, then `git commit` and `git push`.
-2. On the VM: `cd /build/cuita-website && bash deploy/deploy.sh`
+Edit locally, then `git commit` and `git push`. GitHub Actions (`.github/workflows/deploy.yml`)
+test-builds the site, then tells the VM to run `deploy/deploy.sh`. Progress: repo → **Actions** tab.
+
+Manual update (if ever needed), on the VM: `cd /build/cuita-website && bash deploy/deploy.sh`
+
+### One-time setup on the VM
+1. `bash deploy/first-setup.sh`: nginx site + HTTPS certificate.
+2. `bash deploy/setup-auto-deploy.sh`: creates a deploy key that can only run `deploy.sh`, and prints the 3 GitHub secrets to add (`VM_USER`, `VM_KNOWN_HOSTS`, `VM_SSH_KEY`).

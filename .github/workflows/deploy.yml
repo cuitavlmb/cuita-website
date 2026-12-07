@@ -1,0 +1,61 @@
+# Auto-deploy: every push to main builds the site, then tells the VM to update.
+# The VM key can ONLY run deploy/deploy.sh (forced command), nothing else.
+# Secrets needed (repo Settings -> Secrets and variables -> Actions):
+#   VM_SSH_KEY      private deploy key   (printed by deploy/setup-auto-deploy.sh on the VM)
+#   VM_KNOWN_HOSTS  the VM's host key    (printed by the same script)
+#   VM_USER         Linux user on the VM (printed by the same script)
+name: Deploy to VM
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vm
+  cancel-in-progress: false
+
+env:
+  VM_HOST: 34.14.147.152
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # Build here first: if the site doesn't build, the live site is never touched.
+      - name: Test build
+        run: npm ci --no-audit --no-fund && npm run build
+
+      - name: Deploy on VM
+        id: deploy
+        env:
+          SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+          VM_USER: ${{ secrets.VM_USER }}
+        run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo "::notice::Auto-deploy not set up yet (no VM_SSH_KEY secret). Skipping deploy."
+            exit 0
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes "$VM_USER@$VM_HOST"
+          echo "done=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check live site
+        if: steps.deploy.outputs.done == 'true'
+        run: |
+          sleep 3
+          code=$(curl -s -o /dev/null -w "%{http_code}" https://www.cuitatech.com/)
+          echo "https://www.cuitatech.com -> $code"
+          test "$code" = "200"

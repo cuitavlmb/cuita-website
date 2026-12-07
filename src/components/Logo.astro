@@ -1,0 +1,9 @@
+---
+import { site } from '../data/site';
+interface Props {
+  class?: string;
+}
+const { class: cls = 'h-14 w-auto sm:h-16' } = Astro.props;
+---
+<!-- public/logo.png is generated from brand-src/logo-original.png by brand-src/make-logo.cjs -->
+<img src="/logo.png" alt={site.name} class={cls} width="640" height="245" />

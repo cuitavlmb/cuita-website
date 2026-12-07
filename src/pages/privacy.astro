@@ -1,0 +1,48 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { site } from '../data/site';
+const updated = 'December 2026';
+---
+<BaseLayout title="Privacy Policy" description={`How ${site.name} collects and uses your information.`}>
+  <PageHeader title="Privacy Policy" text={`Last updated: ${updated}`} />
+  <section class="py-14">
+    <div class="container-x prose-legal max-w-3xl">
+      <p>
+        {site.name} ("we", "us") respects your privacy. This policy explains what information we collect through this
+        website and how we use it.
+      </p>
+
+      <h2>Information we collect</h2>
+      <ul>
+        <li>Details you send us through the contact form: name, email, phone number, and your message.</li>
+        <li>Basic, anonymous usage information (such as pages visited) to help us improve the website.</li>
+      </ul>
+
+      <h2>How we use your information</h2>
+      <ul>
+        <li>To reply to your enquiry and provide the services you ask for.</li>
+        <li>To improve our website and services.</li>
+      </ul>
+      <p>We do not sell or rent your personal information to anyone.</p>
+
+      <h2>Third-party services</h2>
+      <p>
+        Our contact form is delivered by a trusted form-processing provider, and the website is hosted on a secure cloud
+        platform. These providers process data only to deliver their service to us.
+      </p>
+
+      <h2>Data retention</h2>
+      <p>We keep enquiry details only as long as needed to respond and for our normal business records.</p>
+
+      <h2>Your rights</h2>
+      <p>
+        You may ask us to access, correct or delete your personal information at any time by emailing
+        <a href={`mailto:${site.email}`} class="text-brand-700 underline">{site.email}</a>.
+      </p>
+
+      <h2>Changes to this policy</h2>
+      <p>We may update this policy from time to time. The latest version will always be available on this page.</p>
+    </div>
+  </section>
+</BaseLayout>

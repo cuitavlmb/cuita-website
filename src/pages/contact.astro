@@ -1,0 +1,163 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Icon from '../components/Icon.astro';
+import { site, services } from '../data/site';
+
+const input =
+  'mt-1.5 block w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20';
+---
+<BaseLayout title="Contact Us" description={`Get in touch with ${site.name} for a free consultation and quote.`}>
+  <PageHeader
+    eyebrow="Contact us"
+    title="Let's talk about your project"
+    text="Share a few details and we'll get back to you within one business day."
+  />
+
+  <section class="py-16 sm:py-20">
+    <div class="container-x grid gap-10 lg:grid-cols-5">
+      <!-- Contact details -->
+      <aside class="space-y-5 lg:col-span-2">
+        <div class="flex gap-4 rounded-2xl border border-slate-200 p-6">
+          <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon name="mail" class="h-5 w-5" /></span>
+          <div>
+            <p class="font-semibold text-slate-900">Email</p>
+            <a href={`mailto:${site.email}`} class="text-sm text-brand-700 hover:underline">{site.email}</a>
+          </div>
+        </div>
+        <div class="flex gap-4 rounded-2xl border border-slate-200 p-6">
+          <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon name="phone" class="h-5 w-5" /></span>
+          <div>
+            <p class="font-semibold text-slate-900">Phone / WhatsApp</p>
+            <a href={`tel:${site.phone.replace(/\s/g, '')}`} class="text-sm text-brand-700 hover:underline">{site.phone}</a>
+            <p class="text-xs text-slate-500">{site.hours}</p>
+          </div>
+        </div>
+        <div class="flex gap-4 rounded-2xl border border-slate-200 p-6">
+          <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon name="pin" class="h-5 w-5" /></span>
+          <div>
+            <p class="font-semibold text-slate-900">Location</p>
+            <p class="text-sm text-slate-600">{site.address}</p>
+          </div>
+        </div>
+        <a
+          href={`https://wa.me/${site.whatsapp}`}
+          target="_blank"
+          rel="noopener"
+          class="btn w-full bg-[#25D366] text-white hover:bg-[#1ebe5b]"
+        >
+          Chat on WhatsApp
+        </a>
+      </aside>
+
+      <!-- Form -->
+      <div class="rounded-2xl border border-slate-200 p-6 shadow-sm sm:p-8 lg:col-span-3">
+        <form id="contact-form" action="https://api.web3forms.com/submit" method="POST" class="grid gap-5 sm:grid-cols-2">
+          <input type="hidden" name="access_key" value={site.web3formsKey} />
+          <input type="hidden" name="subject" id="subject" value={`New enquiry from ${site.name} website`} />
+          <input type="hidden" name="from_name" value={`${site.name} Website`} />
+          <input type="checkbox" name="botcheck" class="hidden" style="display:none" tabindex="-1" autocomplete="off" />
+
+          <label class="block text-sm font-medium text-slate-800">
+            Full name *
+            <input type="text" name="name" required autocomplete="name" class={input} />
+          </label>
+          <label class="block text-sm font-medium text-slate-800">
+            Email *
+            <input type="email" name="email" required autocomplete="email" class={input} />
+          </label>
+          <label class="block text-sm font-medium text-slate-800">
+            Phone
+            <input type="tel" name="phone" autocomplete="tel" class={input} />
+          </label>
+          <label class="block text-sm font-medium text-slate-800">
+            I am interested in
+            <select name="service" id="service" class={input}>
+              <option value="">Select an option</option>
+              <option value="Request a Demo">Request a Demo</option>
+              {services.map((s) => <option>{s.title}</option>)}
+              <option>Other / Not sure</option>
+            </select>
+          </label>
+          <label class="block text-sm font-medium text-slate-800 sm:col-span-2">
+            Message *
+            <textarea name="message" rows="5" required class={input} placeholder="Tell us briefly about your project…"></textarea>
+          </label>
+
+          <div class="sm:col-span-2">
+            <button type="submit" class="btn-primary w-full sm:w-auto">Send Message</button>
+            <p id="form-status" class="mt-4 hidden text-sm" role="status" aria-live="polite"></p>
+            <p class="mt-3 text-xs text-slate-500">
+              By submitting, you agree to our <a href="/privacy" class="underline">Privacy Policy</a>.
+            </p>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    {site.mapEmbed && (
+      <div class="container-x mt-12">
+        <iframe
+          src={site.mapEmbed}
+          title={`${site.name} location`}
+          class="h-80 w-full rounded-2xl border-0"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+        ></iframe>
+      </div>
+    )}
+  </section>
+</BaseLayout>
+
+<script>
+  const form = document.getElementById('contact-form') as HTMLFormElement | null;
+  const status = document.getElementById('form-status');
+  const serviceSel = document.getElementById('service') as HTMLSelectElement | null;
+  const subject = document.getElementById('subject') as HTMLInputElement | null;
+  const baseSubject = subject?.value ?? '';
+
+  // Keep the email subject in step with the chosen option
+  const syncSubject = () => {
+    if (subject && serviceSel) {
+      subject.value = serviceSel.value === 'Request a Demo' ? baseSubject.replace('New enquiry', 'Demo request') : baseSubject;
+    }
+  };
+  // /contact?type=demo pre-selects "Request a Demo"
+  if (serviceSel && new URLSearchParams(location.search).get('type') === 'demo') {
+    serviceSel.value = 'Request a Demo';
+  }
+  syncSubject();
+  serviceSel?.addEventListener('change', syncSubject);
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+    const show = (msg: string, ok: boolean) => {
+      if (!status) return;
+      status.textContent = msg;
+      status.className = `mt-4 text-sm ${ok ? 'text-green-700' : 'text-red-600'}`;
+    };
+
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    try {
+      const res = await fetch(form.action, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: new FormData(form),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        form.reset();
+        show("Thank you! Your message has been sent. We'll be in touch soon.", true);
+      } else {
+        show(data.message || 'Something went wrong. Please try again or contact us directly.', false);
+      }
+    } catch {
+      show('Network error. Please try again or contact us on WhatsApp.', false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Send Message';
+    }
+  });
+</script>

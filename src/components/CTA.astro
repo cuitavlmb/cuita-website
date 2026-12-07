@@ -1,0 +1,23 @@
+---
+interface Props {
+  title?: string;
+  text?: string;
+}
+const {
+  title = 'Have a project in mind?',
+  text = "Tell us what you need. We'll reply within one business day with ideas and an honest estimate.",
+} = Astro.props;
+---
+<section class="py-16 sm:py-20">
+  <div class="container-x">
+    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 to-brand-900 px-6 py-12 text-center sm:px-12 sm:py-16">
+      <div class="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl"></div>
+      <h2 class="text-3xl font-bold tracking-tight !text-white sm:text-4xl">{title}</h2>
+      <p class="mx-auto mt-4 max-w-2xl text-brand-100">{text}</p>
+      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <a href="/contact" class="btn-light">Contact Us</a>
+        <a href="/contact?type=demo" class="btn border border-white/40 text-white hover:bg-white/10">Request a Demo</a>
+      </div>
+    </div>
+  </div>
+</section>

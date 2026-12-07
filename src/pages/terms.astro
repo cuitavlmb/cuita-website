@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { site } from '../data/site';
+const updated = 'December 2026';
+---
+<BaseLayout title="Terms of Use" description={`Terms for using the ${site.name} website.`}>
+  <PageHeader title="Terms of Use" text={`Last updated: ${updated}`} />
+  <section class="py-14">
+    <div class="container-x prose-legal max-w-3xl">
+      <p>By using this website you agree to these terms. If you do not agree, please do not use the website.</p>
+
+      <h2>Use of the website</h2>
+      <p>
+        The content on this website is provided for general information about {site.name} and our services. You agree
+        not to misuse the website or attempt to disrupt its operation.
+      </p>
+
+      <h2>Intellectual property</h2>
+      <p>
+        All content, including text, graphics, logos and design, belongs to {site.name} unless stated otherwise, and may
+        not be copied or reused without our written permission.
+      </p>
+
+      <h2>Services and quotes</h2>
+      <p>
+        Information on this website does not form a contract. Any project work is governed by a separate written
+        agreement or quotation between you and {site.name}.
+      </p>
+
+      <h2>Limitation of liability</h2>
+      <p>
+        We work hard to keep the information on this website accurate, but we provide it "as is" without guarantees.
+        {site.name} is not liable for any loss arising from use of this website.
+      </p>
+
+      <h2>External links</h2>
+      <p>This website may link to other websites. We are not responsible for their content or practices.</p>
+
+      <h2>Contact</h2>
+      <p>
+        Questions about these terms? Email us at
+        <a href={`mailto:${site.email}`} class="text-brand-700 underline">{site.email}</a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

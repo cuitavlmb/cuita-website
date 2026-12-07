@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+
+/* Brand colours — taken from the CUITA logo */
+@theme {
+  --color-brand-50: #eef7fd;
+  --color-brand-100: #d6ecfa;
+  --color-brand-200: #a9d8f5;
+  --color-brand-500: #1b8fe0;
+  --color-brand-600: #0a5bc2;
+  --color-brand-700: #0646a8;
+  --color-brand-800: #0a3683;
+  --color-brand-900: #0b2559;
+  --color-accent: #04b1e4;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-white text-slate-700 antialiased;
+}
+
+h1, h2, h3, h4 {
+  @apply text-slate-900;
+}
+
+.container-x {
+  @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600;
+}
+.btn-primary {
+  @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700;
+}
+.btn-light {
+  @apply btn bg-white text-brand-800 shadow-sm hover:bg-brand-50;
+}
+.btn-outline {
+  @apply btn border border-slate-300 text-slate-800 hover:border-brand-600 hover:text-brand-700;
+}
+
+.eyebrow {
+  @apply text-sm font-semibold uppercase tracking-wider text-brand-600;
+}
+
+.prose-legal h2 {
+  @apply mt-10 mb-3 text-xl font-semibold;
+}
+.prose-legal p,
+.prose-legal li {
+  @apply mb-3 leading-relaxed;
+}
+.prose-legal ul {
+  @apply list-disc pl-6;
+}

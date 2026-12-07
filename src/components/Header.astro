@@ -1,0 +1,72 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { nav } from '../data/site';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+<header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur">
+  <div class="container-x flex h-20 items-center justify-between">
+    <a href="/" class="flex items-center" aria-label="Home">
+      <Logo />
+    </a>
+
+    <nav class="hidden items-center gap-8 md:flex" aria-label="Main">
+      {nav.map((item) => (
+        <a
+          href={item.href}
+          class:list={[
+            'text-sm font-medium transition hover:text-brand-700',
+            isActive(item.href) ? 'text-brand-700' : 'text-slate-600',
+          ]}
+          aria-current={isActive(item.href) ? 'page' : undefined}
+        >
+          {item.label}
+        </a>
+      ))}
+      <a href="/contact?type=demo" class="btn-primary !py-2">Request a Demo</a>
+    </nav>
+
+    <button
+      id="menu-btn"
+      type="button"
+      class="rounded-md p-2 text-slate-700 md:hidden"
+      aria-label="Open menu"
+      aria-expanded="false"
+      aria-controls="mobile-menu"
+    >
+      <span class="icon-open"><Icon name="menu" /></span>
+      <span class="icon-close hidden"><Icon name="x" /></span>
+    </button>
+  </div>
+
+  <nav id="mobile-menu" class="hidden border-t border-slate-200 bg-white md:hidden" aria-label="Mobile">
+    <div class="container-x flex flex-col py-3">
+      {nav.map((item) => (
+        <a
+          href={item.href}
+          class:list={[
+            'rounded-md px-2 py-3 text-base font-medium',
+            isActive(item.href) ? 'text-brand-700' : 'text-slate-700',
+          ]}
+        >
+          {item.label}
+        </a>
+      ))}
+      <a href="/contact?type=demo" class="btn-primary mt-2">Request a Demo</a>
+    </div>
+  </nav>
+</header>
+
+<script>
+  const btn = document.getElementById('menu-btn');
+  const menu = document.getElementById('mobile-menu');
+  btn?.addEventListener('click', () => {
+    const open = menu?.classList.toggle('hidden') === false;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    btn.querySelector('.icon-open')?.classList.toggle('hidden', open);
+    btn.querySelector('.icon-close')?.classList.toggle('hidden', !open);
+  });
+</script>

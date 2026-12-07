@@ -1,0 +1,71 @@
+---
+import Icon from './Icon.astro';
+import { site, nav, services } from '../data/site';
+
+const year = new Date().getFullYear();
+const socialLabels: Record<string, string> = {
+  linkedin: 'LinkedIn',
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  x: 'X (Twitter)',
+  youtube: 'YouTube',
+};
+const socials = Object.entries(site.social).filter(([, url]) => url);
+---
+<footer class="bg-slate-900 text-slate-300">
+  <div class="container-x grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
+    <div>
+      <a href="/" class="inline-block rounded-xl bg-white px-4 py-2" aria-label="Home">
+        <img src="/logo.png" alt={site.name} class="h-12 w-auto" width="640" height="245" loading="lazy" />
+      </a>
+      <p class="mt-4 text-sm leading-relaxed text-slate-400">{site.description}</p>
+      <p class="mt-3 text-xs text-slate-500">Udyam Registered MSME<br />{site.udyam}</p>
+      {socials.length > 0 && (
+        <div class="mt-5 flex flex-wrap gap-3">
+          {socials.map(([key, url]) => (
+            <a href={url} target="_blank" rel="noopener" class="rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium hover:bg-brand-700 hover:text-white">
+              {socialLabels[key] ?? key}
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+
+    <div>
+      <p class="font-semibold text-white">Company</p>
+      <ul class="mt-4 space-y-2 text-sm">
+        {nav.map((item) => (
+          <li><a href={item.href} class="hover:text-white">{item.label}</a></li>
+        ))}
+      </ul>
+    </div>
+
+    <div>
+      <p class="font-semibold text-white">Services</p>
+      <ul class="mt-4 space-y-2 text-sm">
+        {services.map((s) => (
+          <li><a href={`/services#${s.id}`} class="hover:text-white">{s.title}</a></li>
+        ))}
+      </ul>
+    </div>
+
+    <div>
+      <p class="font-semibold text-white">Get in touch</p>
+      <ul class="mt-4 space-y-3 text-sm">
+        <li class="flex gap-3"><Icon name="mail" class="h-5 w-5 shrink-0 text-brand-500" /><a href={`mailto:${site.email}`} class="hover:text-white">{site.email}</a></li>
+        <li class="flex gap-3"><Icon name="phone" class="h-5 w-5 shrink-0 text-brand-500" /><a href={`tel:${site.phone.replace(/\s/g, '')}`} class="hover:text-white">{site.phone}</a></li>
+        <li class="flex gap-3"><Icon name="pin" class="h-5 w-5 shrink-0 text-brand-500" /><span class="leading-relaxed">{site.address}</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="border-t border-slate-800">
+    <div class="container-x flex flex-col gap-3 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+      <p>© {year} {site.legalName}. All rights reserved.</p>
+      <div class="flex gap-5">
+        <a href="/privacy" class="hover:text-white">Privacy Policy</a>
+        <a href="/terms" class="hover:text-white">Terms of Use</a>
+      </div>
+    </div>
+  </div>
+</footer>

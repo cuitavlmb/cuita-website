@@ -19,7 +19,7 @@
 - Before printing in bulk, print one copy at **100% scale** (no "fit to page") and scan it with a phone
 
 ## Change the card
-Company details come from `src/data/site.ts` (phone, email, address, website, Udyam number). After editing that file, rebuild the card:
+Company details come from `src/data/site.ts` (phone, email, address, website). After editing that file, rebuild the card:
 ```bash
 node print/visiting-card/make-card.cjs
 ```

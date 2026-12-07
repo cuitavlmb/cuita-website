@@ -35,7 +35,6 @@ const site = {
   email: val('email'),
   phone: val('phone'),
   address: val('address'),
-  udyam: val('udyam'),
 };
 const displayUrl = site.url.replace(/^https?:\/\//, '');
 
@@ -114,7 +113,6 @@ function cardHtml({ qrSvg, logoUrl, sides, proof }) {
         ${row('mail', site.email)}
         ${row('globe', displayUrl)}
         ${row('pin', `${addrLines[0]}<br>${addrLines[1]}`)}
-        <p class="udyam">Udyam Reg. No. ${site.udyam}</p>
       </div>
       <div class="qr">
         <div class="qr-box">${qrSvg}</div>
@@ -151,7 +149,6 @@ function cardHtml({ qrSvg, logoUrl, sides, proof }) {
   .row .ic { flex: none; width: 3mm; height: 3mm; color: ${C.blue}; margin-top: 0.1mm; }
   .row .ic svg { width: 100%; height: 100%; display: block; }
   .row .hint { color: ${C.muted}; font-weight: 400; }
-  .udyam { margin-top: 2mm; font-size: 4.8pt; color: ${C.muted}; letter-spacing: 0.15pt; }
   .qr { flex: none; text-align: center; }
   .qr-box { width: 27mm; height: 27mm; background: #fff; }
   .qr-box svg { width: 100%; height: 100%; display: block; }

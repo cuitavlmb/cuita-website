@@ -22,6 +22,8 @@ npm run preview    # test the production build
 Enquiries are delivered by Web3Forms to connect@cuitatech.com (access key in `src/data/site.ts` → `web3formsKey`).
 
 ## Deploy (GCP VM cutia-test-server, 34.14.147.152)
+Full details: [DEPLOYMENT-GUIDE.md](DEPLOYMENT-GUIDE.md)
+
 The site is served by nginx from `/var/www/cuita`, next to the school app (own nginx file and certificate; the school app's config is not touched).
 
 - Code on the VM: `/build/cuita-website`

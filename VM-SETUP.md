@@ -15,6 +15,7 @@ A **new, separate** VM for CUITA School. It shares nothing with any other school
 | App copies | services `cuita@3000` and `cuita@3001` (never open these ports) |
 | Update command | `update-cuita` |
 | Domain | to be decided (placeholder `cuitaschool.com`) |
+| Code | GitHub `cuitavlmb/cuita-website`, branch **`cuita-demo`** (`main` there is the company website) |
 
 ---
 
@@ -58,20 +59,15 @@ sudo mkdir -p /build/CUITA /var/lib/cuita/media
 sudo chown -R $USER:$USER /build /var/lib/cuita
 ```
 
-## 3. The code (after the code is approved and pushed)
+## 3. The code (repo `cuitavlmb/cuita-website`, branch **`cuita-demo`**)
 
-1. On GitHub, create a **new private** repository, e.g. `cuitavlmb/cuita-school`. Don't add a README.
-2. On the PC:
-   ```bash
-   cd /c/Users/DELL/Desktop/Gnanaweepa/cuita-school
-   git remote add origin https://github.com/cuitavlmb/cuita-school.git
-   git push -u origin main
-   ```
-3. GitHub → Settings → Developer settings → **Fine-grained token**: only the `cuita-school` repository, **Contents: Read-only**. Copy the token; don't share it.
-4. On the VM:
+The repo's `main` branch is the CUITA company website (cuitatech.com). The school app is only on the **`cuita-demo`** branch, so always clone and pull that branch.
+
+1. GitHub → Settings → Developer settings → **Fine-grained token**: only the `cuita-website` repository, **Contents: Read-only**. Copy the token; don't share it.
+2. On the VM:
    ```bash
    cd /build/CUITA
-   git clone https://github.com/cuitavlmb/cuita-school.git app      # username cuitavlmb, password = the token
+   git clone -b cuita-demo https://github.com/cuitavlmb/cuita-website.git app      # username cuitavlmb, password = the token
    ls /build/CUITA/app          # expect: mobile  web  VM-SETUP.md
    ```
 
@@ -194,7 +190,7 @@ sudo tee /usr/local/bin/update-cuita >/dev/null <<'EOF'
 set -e
 cp /var/lib/cuita/school.db /var/lib/cuita/school.db.bak-$(date +%F-%H%M)
 sudo systemctl stop cuita@3001
-cd /build/CUITA/app && git pull origin main
+cd /build/CUITA/app && git pull origin cuita-demo
 cd web && npm ci && npm run build
 sudo systemctl restart cuita@3000
 for i in $(seq 1 30); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/parent-login)" = "200" ] && break; sleep 3; done

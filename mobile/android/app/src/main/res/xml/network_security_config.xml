@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain http is allowed ONLY for the CUITA demo server's IP (no https domain yet). Everything else must use https.
+     Remove this exception once the server has a domain with https. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">34.45.239.162</domain>
+    </domain-config>
+</network-security-config>

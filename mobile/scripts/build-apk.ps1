@@ -1,6 +1,6 @@
 # Builds the APK to give to parents and staff.
 #
-#   .\scripts\build-apk.ps1                      (uses https://cuitaschool.com)
+#   .\scripts\build-apk.ps1                      (uses http://34.45.239.162, the CUITA demo server)
 #   .\scripts\build-apk.ps1 -Server https://...  (another server)
 #
 # Result in mobile\release\:
@@ -12,7 +12,7 @@
 # Never send only the 64-bit file: 32-bit phones say "App not installed".
 # Raise "version:" in pubspec.yaml (e.g. 1.0.3+4 -> 1.0.4+5) before each release, or phones refuse the update and the
 # Play Console refuses the upload ("Version code 4 has already been used"). The number after + must always go up.
-param([string]$Server = "https://cuitaschool.com")
+param([string]$Server = "http://34.45.239.162")
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
 

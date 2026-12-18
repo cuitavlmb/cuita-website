@@ -1,0 +1,189 @@
+# Website and app parity checklist
+
+The website is the reference and is never changed. `[ ]` = missing in the app, `[x]` = done. Letters: **S** students (61), **O** office screens (52), **T** teacher, exams and content (66).
+
+## S - Students (list, add/edit, profile, hall tickets, report cards)
+- [x] S1 Accountant: "Received By" locked; teacher read-only student mode (no Add/Inactive/summary/fee edit/photo/receipts)
+- [x] S2 Fee-edit history visible to super admin only
+- [x] S3 Parent Login bar on profile: "Generate/Reset Father's Login", confirm text, credentials dialog with copy
+- [x] S4 Summary cards (Total Students, Fees Collected, Fees Due) follow filters
+- [x] S5 Table columns: Type, Hostel, Transport (route no / N/A / Self), Total Fee, Paid, Due ("Paid ✓"), totals footer
+- [x] S6 Search covers name, roll, admission and regNo
+- [x] S7 CSV Transport column = route number
+- [x] S8 Filters respect restrictToClasses; Section disabled until Class chosen
+- [x] S9 "Add new student X?" confirm
+- [x] S10 "Student Added Successfully! Go to Fee & Payment?" opens profile on Fee tab
+- [x] S11 Inline Mark Inactive / Activate / Delete Permanently with web warnings
+- [x] S12 (legacy list in StudentManagement: no extra function)
+- [x] S13 Read-only Student ID preview on add form
+- [x] S14 Input filters: roll/reg/admission [A-Za-z0-9-/_.] max 50; SATS digits max 20
+- [x] S15 Name filter and 72 max; father name + 10-digit father phone required; inline onBlur errors
+- [x] S16 DOB required 1900..today inline error; gender Male/Female/Other required
+- [x] S17 Date of Admission only when type Regular
+- [x] S18 Photo upload/replace/remove (JPEG/PNG) in add/edit form
+- [x] S19 Class change resets Section and Type and zeroes structure fees; Section/Type disabled in order
+- [x] S20 Fee-structure status banners (incomplete, missing, all-zero, loaded); manual entry allowed when missing
+- [x] S21 Editable fee amount + discount for every head incl. Prev Year Pending
+- [x] S22 Discount larger than fee: inline error, blocks save
+- [x] S23 Reason required for every non-zero discount; feeEdits written
+- [x] S24 Hostel: editable Hostel Fee + Discount
+- [x] S25 Navodaya only classes 4/5, purge confirm on toggle
+- [x] S26 Van fee editable after auto km x rate; Route and Drop Point required
+- [x] S27 Live Fee Summary / Total Fee box
+- [x] S28 RTE confirm, zero tuition/development/prev-year + discounts, banner
+- [x] S29 Edit history list in edit modal (super admin)
+- [x] S30 Age saved on edit
+- [x] S31 Profile tab (personal, address, parent, admission, van route) on profile
+- [x] S32 Inline edit with mandatory reason + "Save changes?" confirm
+- [x] S33 Aadhaar XXXX-XXXX-XXXX 12 digits, pincode 6, caste/address filters
+- [x] S34 Class/section/school change re-pulls fee structure, RTE rules, clamps discounts
+- [x] S35 Save recomputes van fee; Route / Drop Point / School editable
+- [x] S36 Profile shows Type, Hostel, Navodaya, Transport mode, van details (route, bus, driver, phone, areas)
+- [x] S37 Edit/Save/Cancel + photo controls gated on canEditFees; web photo error text
+- [x] S38 Fee rows: Fee, Discount, Reason, Net, Paid, Pending; "Fully Paid - locked", "RTE - locked at 0"
+- [x] S39 Edit Structure: reason per changed row, confirm, derive hasHostel/hasTransport, locks
+- [x] S40 Custom fees list with Remove + confirm
+- [x] S41 Make Payment: Select All/Clear All, per-head pending, "Max: X", fixed modes Cash/UPI/Online/Cheque/DD, locked Received By, Notes
+- [x] S42 "Have you received the payment?" confirm with per-head allocation
+- [x] S43 "Payment Recorded!" banner + Download Receipt button
+- [x] S44 Payment history table with Total Paid / Balance Due footer and time
+- [x] S45 Fee-edit table (Date+time, Field, Previous, New, Reason, Edited By)
+- [x] S46 "Extra amount collected" banner
+- [x] S47 "Paid fee details" and "Pending fee details" statement PDFs with fee checklist
+- [x] S48 Marks detail view (Subject, Max, Obtained, %, Grade, total) + Grade Reference legend
+- [x] S49 Attendance: four cards, Good Standing / Below 75% bar, month groups with weekday and "Not Marked"
+- [x] S50 Preview for Drudikarana, Study Certificate, Semester (picker), Annual
+- [x] S51 "Edit Certificate Details" modal before printing
+- [x] S51b Kannada government certificates (Namune-2 rural study certificate, Annexure-C 371(J)): prefilled details form (classes studied, year passed, leaving date, school address, head master), then Preview / Share
+- [x] S52 (Call-father button exists only in the app: remove)
+- [x] S53 Hall ticket timetable scope filter: school, class-section, range
+- [x] S54 Hall ticket students via academic scope (Navodaya), numeric roll sort
+- [x] S55 Exam schedule table, student/subject counts, "N pages"
+- [x] S56 Per-student Preview + PDF with preview modal download
+- [x] S57 Completed exam tagged "✓"
+- [x] S58 Report card sheet: read-only Sem 1 %, Sem 2 %, Attendance, PE, Cursive columns
+- [x] S59 Report card Preview modal with Sem 1/Sem 2/Annual switcher
+- [x] S60 Class PDF progress counter
+- [x] S61 "Unsaved changes" hint and load-error messages
+
+## O - Office screens
+- [x] O1 Dashboard: 5 student cards (Total, Regular, New, RTE, Not Admitted) with drill-down lists
+- [x] O2 Teachers, Support Staff, Total Faculty cards
+- [x] O3 Annual Fee Summary (Total Fee Due, Collected, Pending, all-time expenditure)
+- [x] O4 Today/Yesterday collection + expenditure cards with accountant-wise / category-wise drill-down and detail page
+- [x] O5 Accountant sees figures scoped to own entries
+- [x] O6 Year Total Collection and Expenditure
+- [x] O7 Class-by-section bar chart, BBS/LKG/UKG cards, transport overview
+- [x] O8 Finance period filter (Today, Week, Month, Year, Custom) + accountant filter; Overview/Collections/Expenditure tabs
+- [x] O9 Finance cards: current vs previous year dues, Dues Recovered, Pending with old dues, Net Surplus/Deficit
+- [x] O10 Overview tab: recovery bar, accountant split, 14-day chart, mode pie, salary panel (hidden for accountant), class table with recovery %
+- [x] O11 Collections: filters class/section/mode/search, grouped by date with day totals, previous-year-dues section, today-by-accountant banner, CSV
+- [x] O12 Collection detail modal (student info, fee-head breakdown, overall status, remarks, PDF)
+- [x] O13 Expenditure add: confirm, digits max 12, Staff & Salary picker, time editable, Added By (locked for accountant), reset + success message
+- [x] O14 Expenditure tab: category pie/breakdown, filters, CSV, total footer, edit-history count
+- [x] O15 Expenditure edit: super admin only, mandatory reason, change log + History modal; no delete
+- [x] O16 Reports: expandable rows with "OUTSIDE PERIOD" flag
+- [x] O17 Reports: TOTAL footer row
+- [x] O18 Reports: month picker / single-date picker, quick buttons Today/This Month/This Year/Full AY
+- [x] O19 Salary report: Qualification and Experience columns, sorted by salary
+- [x] O20 CSV named by type and period; disabled when no rows
+- [x] O21 Fee Structure: Type and Class filters, sortable columns, Total column, hostel column
+- [x] O22 Fee Structure save: confirm, before/after diff history, "Recent Fee Structure Edits" feed (super admin)
+- [x] O23 Transport Fees tab: rate per km (super admin, confirm), village table with computed monthly fee
+- [x] O24 Transport cards: Total Routes, Students on Vans, Van Fee Revenue/yr
+- [x] O25 Route validation: route no alnum+hyphen max 10, name 50, bus required alnum 20, driver phone 10 digits, counters
+- [x] O26 Driver Name = dropdown of staff with Driver role, auto-fills phone
+- [x] O27 Route save syncs driver's staff "Assigned To" both ways
+- [x] O28 Route delete blocked while students assigned
+- [x] O29 Route students modal: search, class/section filters with counts, phone column, van fee total
+- [x] O30 Stop picker tagged "also on N other routes", remove confirm
+- [x] O31 Village: reject duplicate, distance > 0, delete confirm / in-use error
+- [x] O32 Academics: master subject list, default locks, add/delete custom, duplicate check, Marks/Grade type, Oral toggle, assign to class
+- [x] O33 All Classes overview (expandable subject cards)
+- [x] O34 Class management: section chips with counts, A-H/Other picker, rename, add/remove section with confirm, min one section
+- [x] O35 Student Photos tab (class/section grid, search, upload modal, JPEG/PNG 5 MB)
+- [x] O36 Attendance: All Sections, live bar, mark-all Present/Absent, Reset, name/roll search, no future dates
+- [x] O37 Attendance confirm with present/absent/total and "existing record will be updated"
+- [x] O38 Attendance View Records tab (summary table, per-student history)
+- [x] O39 Attendance scope for Navodaya students
+- [x] O40 Attendance statuses Present/Absent only (remove extras)
+- [x] O41 Leaves: web accountant = apply form only; super admin review list with counts, search, role label, Applied date
+- [x] O42 Enquiries: counters, search, status filter, submitted date, "Mark contacted" confirm
+- [x] O43 Events: Upcoming/All/Completed tabs, type filter, Next Event banner, date block, Mark Completed, picture preview/remove
+- [x] O44 Teacher form: qualification, address, positive salary (SA), >=1 subject required; phone 10, email valid, name filtered; class-teacher clash check
+- [x] O45 Teacher detail view; Generate/Reset Password label by hasLogin; credentials modal with copy
+- [x] O46 Teacher edit history (super admin); accountant cannot delete teachers
+- [x] O47 Staff role filter; Driver route read-only; accountant can add staff
+- [x] O48 Account: username 3-20 no spaces, different, confirm; password >=8, different, confirm; stay logged in
+- [x] O49 Accountant Change Password modal (current/new/confirm, show/hide, min 4), no forced logout
+- [x] O50 Sidebar "Search module" box
+- [ ] O51 DB status banner with Retry and "Save failed" toast
+- [x] O52 Accountant: no Settings/Account; no extra "My Leave" tab beyond web
+
+## T - Teacher, exams, content
+- [x] T1 Teacher dashboard: avatar banner, Employee ID, subject, school, qualification, experience, joining date, phone, email, address, class chips, class-teacher chips
+- [ ] T2 DB status banner + persistent save-error toast
+- [x] T3 Change Password: show/hide, inline error, success state, no logout
+- [ ] T4 Exams for teacher (web shows all classes; app keeps own classes only - decision)
+- [x] T5 Students and Academics = read-only versions of the office screens
+- [x] T6 Homework: green "assigned" tick per subject
+- [x] T7 Homework: n/10000 counter and Clear button
+- [x] T8 Homework: reset subject/content when class/section/date changes; block editor until set
+- [x] T9 Homework: loading marker while fetching subjects
+- [x] T10 Apply leave: both date and reason required
+- [x] T11 Own leave shows "Approved/Rejected by {reviewer}"
+- [x] T12 Student leave card: class-section chip, date, Applied date, newest first, status icon
+- [ ] T13 (no gap)
+- [x] T14 Messages grouped Pending (n) / Responded (n)
+- [x] T15 Message created-at timestamp
+- [ ] T16 (no gap)
+- [x] T17 Events: type filter, Upcoming/All/Completed tabs with counts, header "N events - M upcoming"
+- [x] T18 "Next Event" banner
+- [x] T19 Event cards: invitation image, date block, Done badge, type colour, description clamp
+- [x] T20 Events sorted by date
+- [x] T21 Timetables: Exam-type and Class filters, "N timetable(s)"
+- [x] T22 Timetable PDF (admin)
+- [x] T23 Confirm "Create this exam timetable?" / "Save changes?"
+- [x] T24 Hide Edit on completed timetables
+- [x] T25 Marks 1-125 per field; total read-only live
+- [x] T26 Oral flag from subject setting + format (remove per-row switch)
+- [x] T27 Date input bounded by start and end dates
+- [x] T28 Re-add removed subjects and add custom subject
+- [x] T29 Full validation: type, class, section, dates, >=1 subject, each date, oral/written >=1
+- [x] T30 Timetable list columns Oral, Written, Total, Date, Written time, Oral time, grade badge
+- [x] T31 Marks entry: live Total/Max, %, numeric grade, per-subject grade chip
+- [x] T32 Counters: students, filled/total cells, marks + grade subjects
+- [x] T33 Validation banner naming student and subject
+- [x] T34 Grade subjects: A+/A/B+/B/C dropdown
+- [x] T35 Reset button
+- [ ] T36 (keyboard navigation: n/a on phone)
+- [x] T37 Grade legend with thresholds
+- [x] T38 Default first class/section; warning "No completed exams"
+- [ ] T39 (dirty protection: no equivalent needed)
+- [x] T40 Results: Show Top 3/5/10/All
+- [x] T41 Results PDF with per-student progress report, rank, page count
+- [x] T42 Results stats bar (Students, Entered, Avg %, Highest %)
+- [x] T43 Web grade scale A1..E (>=91, 81, 71, 61, 51, 41, 33)
+- [x] T44 Sort by percentage, medals for 1-3
+- [x] T45 Exam picker = completed timetables relevant to class/section
+- [x] T46 Manage Exams: "Default" / "In use - N timetable(s)" locks, inline edit, inline errors
+- [x] T47 "Enter an exam name." error; Enter to add
+- [x] T48 Hall ticket Preview per student (modal with PDF button)
+- [x] T49 Hall ticket schedule table before download
+- [x] T50 Hall ticket info bar, "✓" completed exams, page count note
+- [x] T51 Hall ticket empty-state warnings
+- [x] T52 Report card Preview modal with Sem 1/Sem 2/Annual tabs
+- [x] T53 Report card table read-only Sem 1 %, Sem 2 %, Attendance, PE, Cursive
+- [x] T54 Class download progress counter
+- [x] T55 "Unsaved changes", "Grades saved", "Could not load saved grades"
+- [x] T56 Content lands on Home Page
+- [x] T57 Confirm before every content save
+- [x] T58 View mode with Edit/Cancel/Save and success banner (Branding, About, Hero title)
+- [ ] T59 Logo: Delete, Replace/Upload, size hint
+- [ ] T60 Hero photos: confirm replace/delete, "Photo n - Empty" slots (5)
+- [ ] T61 Image types: JPEG/PNG for Leadership and Events, any image for Hero
+- [ ] T62 Add Member form with photo upload
+- [x] T63 Phone fields strip non-digits up to 15 digits (Leadership, Contact)
+- [ ] T64 Why Choose Us icon picker with live preview
+- [ ] T65 Contact: separate Primary and Secondary email; three cards (Header, Details, Footer)
+- [ ] T66 Field labels as on web (Age Range / Class, Bio, Contact / Phone (optional), Header Address single line)

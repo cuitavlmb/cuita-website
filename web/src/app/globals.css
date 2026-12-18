@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Hard reset — removes the default 8px browser body margin that causes the white gap */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+@keyframes marquee {
+  0%   { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  animation: marquee 20s linear infinite;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Edge/Chrome add their own "show password" button inside password boxes; the pages have their own eye button */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}

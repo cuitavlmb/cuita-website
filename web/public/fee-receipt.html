@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fee Receipt</title>
+<style>
+  :root {
+    --red: #c8202f;
+    --navy: #1e2a5a;
+    --ink: #1b1b1f;
+    --head: #b5cdd8;
+    --edit: #fff6d6;
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #e6e8ec; color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
+
+  /* Toolbar (screen only) */
+  .toolbar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px 16px; background: #fff; border-bottom: 1px solid #cfd3da;
+  }
+  .toolbar button {
+    font: inherit; font-size: 14px; padding: 8px 14px; cursor: pointer;
+    border: 1px solid var(--navy); border-radius: 6px; background: #fff; color: var(--navy);
+  }
+  .toolbar button.primary { background: var(--navy); color: #fff; }
+  .toolbar button:disabled { opacity: .45; cursor: not-allowed; }
+  .status { font-size: 13px; color: #555; margin-left: auto; }
+  .status.error { color: var(--red); }
+
+  .stage { padding: 20px 16px; overflow-x: auto; }
+
+  /* The receipt, sized in mm to match an A5 page */
+  .sheet {
+    position: relative; width: 148mm; height: 209mm; margin: 0 auto; padding: 7mm 7mm 5mm;
+    background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.2);
+    display: flex; flex-direction: column; overflow: hidden;
+    font-size: 10pt;
+  }
+
+  .watermark {
+    position: absolute; left: 50%; top: 56%; width: 92mm; height: 92mm;
+    transform: translate(-50%, -50%); object-fit: contain; opacity: .1; pointer-events: none;
+  }
+
+  [contenteditable] { outline: none; border-radius: 2px; }
+  [contenteditable]:hover { background: var(--edit); }
+  [contenteditable]:focus { background: var(--edit); box-shadow: 0 0 0 1px #d9b84a; }
+  input { font: inherit; color: inherit; border: 0; background: transparent; outline: none; min-width: 0; }
+  input:hover, input:focus { background: var(--edit); }
+
+  /* Header */
+  .header { display: flex; gap: 3mm; align-items: center; padding-bottom: 2mm; border-bottom: 1px solid var(--navy); }
+  .logo {
+    flex: none; width: 21mm; height: 21mm; padding: 0; border: 0; background: none; cursor: pointer;
+  }
+  .logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .brand { flex: 1; min-width: 0; text-align: center; }
+  .brand-top { display: flex; justify-content: flex-end; align-items: center; gap: 2mm; }
+  .trust { background: #2a2a30; color: #fff; font-size: 5.5pt; font-weight: 700; padding: .5mm 2mm; border-radius: 3mm; }
+  .trust:hover, .trust:focus { color: var(--ink); }
+  .mob { font-size: 10pt; font-weight: 700; }
+  .school { color: var(--red); font-size: 15pt; font-weight: 800; line-height: 1.15; margin-top: .5mm; }
+  .sub { font-size: 10.5pt; font-weight: 700; color: #222; margin-top: .5mm; }
+
+  .address {
+    display: flex; align-items: center; justify-content: center; gap: 1.5mm;
+    padding: 1.2mm 0; border-bottom: 1px solid var(--navy);
+    font-size: 8pt; font-style: italic; font-weight: 700;
+  }
+  .place { font-size: 10pt; font-style: normal; font-weight: 800; }
+  .tq { font-size: 5.5pt; font-style: normal; line-height: 1.25; }
+
+  /* Receipt details */
+  .details { padding: 2mm 0 1.5mm; display: grid; gap: 1.5mm; }
+  .line { display: flex; align-items: baseline; gap: 1.5mm; }
+  .line > span { flex: none; font-weight: 600; }
+  .line input { flex: 1; border-bottom: 1px solid var(--navy); padding: 0 1mm; }
+  .line .no { flex: 0 0 26mm; border: 0; color: var(--red); font-family: "Courier New", Courier, monospace; font-size: 15pt; letter-spacing: .5px; }
+  .line .date { flex: 0 0 32mm; }
+  .line .class { flex: 0 0 26mm; }
+  .spacer { flex: 1; }
+
+  /* Fee table */
+  .grid { display: grid; grid-template-columns: 14mm 1fr 25mm; }
+  .thead { background: var(--head); border: 1px solid var(--navy); font-weight: 700; text-align: center; }
+  .thead > div { padding: 1mm; white-space: nowrap; }
+  .thead > div + div { border-left: 1px solid var(--navy); }
+
+  /* Rows share the free height, so added rows shrink instead of spilling to page 2 */
+  .fees { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .row { flex: 1000 1 0; min-height: 0; max-height: 7.5mm; align-items: center; font-weight: 600; }
+  .row .sl { text-align: center; align-self: stretch; display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--navy); }
+  .row .particular { display: flex; align-items: center; gap: 1mm; padding: 0 1.5mm 0 3mm; align-self: stretch; border-right: 1px solid var(--navy); overflow: hidden; min-width: 0; }
+  .row .label { white-space: nowrap; overflow: hidden; }
+  .row .dots { margin-left: auto; flex: none; letter-spacing: 1px; font-weight: 700; }
+  .row .remove {
+    flex: none; width: 4.5mm; height: 4.5mm; padding: 0; line-height: 1; font-size: 10pt;
+    border: 0; border-radius: 50%; background: #eee; color: #777; cursor: pointer;
+  }
+  .row .remove:hover { background: var(--red); color: #fff; }
+  .amount { width: 100%; height: 100%; text-align: right; padding: 0 1.5mm; font-weight: 600; }
+  .fill { flex: 1 1 0; display: grid; grid-template-columns: 14mm 1fr 25mm; min-height: 0; }
+  .fill > div { border-right: 1px solid var(--navy); }
+  .fill > div:last-child { border-right: 0; }
+
+  /* Totals */
+  .totals { border-bottom: 1px solid var(--navy); }
+  .totals .sl { border-right: 1px solid var(--navy); }
+  .total-row { display: contents; }
+  .total-mid { display: flex; align-items: center; padding: 0 1.5mm 0 3mm; height: 7mm; font-weight: 600; }
+  .pay { display: flex; align-items: center; gap: 2.5mm; }
+  .pay input { width: 4mm; height: 4mm; margin: 0; accent-color: var(--navy); cursor: pointer; }
+  .total-label { margin-left: auto; font-weight: 700; }
+  .total-val { border-top: 1px solid var(--navy); border-left: 1px solid var(--navy); height: 7mm; }
+  .total-val input { font-weight: 700; }
+  .total-val input.negative { color: var(--red); }
+
+  /* Footer */
+  .words { padding-top: 2mm; padding-bottom: .8mm; border-bottom: 1px solid var(--navy); }
+  .words input { font-weight: 600; }
+  .terms { font-size: 8pt; padding-top: 1.2mm; color: #333; }
+  .sign { text-align: right; font-size: 9pt; padding-top: 7mm; }
+
+  @media print {
+    body { background: #fff; }
+    .toolbar, .remove { display: none !important; }
+    .stage { padding: 0; overflow: visible; }
+    .sheet { margin: 0; box-shadow: none; zoom: var(--print-zoom, 1); break-inside: avoid; }
+    [contenteditable]:not(.trust), input { background: none !important; }
+    [contenteditable], input { box-shadow: none !important; }
+    .logo { cursor: default; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button type="button" class="primary" id="printBtn">Print / Save as PDF</button>
+  <button type="button" id="newBtn">New Receipt</button>
+  <button type="button" id="addBtn">+ Add Fee Row</button>
+  <span class="status" id="status" role="status">Click any text to edit it. Click the logo to upload your own.</span>
+</div>
+
+<div class="stage">
+  <main class="sheet">
+    <img class="watermark" id="watermark" src="images/school-logo.png" alt="">
+    <header class="header">
+      <button type="button" class="logo" id="logoBtn" aria-label="Upload school logo" title="Click to upload the school logo">
+        <img id="logoImg" src="images/school-logo.png" alt="School logo">
+      </button>
+      <input type="file" id="logoFile" accept="image/*" hidden>
+      <div class="brand">
+        <div class="brand-top">
+          <span class="trust" contenteditable data-key="trust">CUITA EDUCATIONAL TRUST</span>
+          <span class="mob" contenteditable data-key="mob">Mob : 9110258028</span>
+        </div>
+        <div class="school" contenteditable data-key="school">CUITA SCHOOL</div>
+        <div class="sub" contenteditable data-key="sub">PRE-PRIMARY / LOWER PRIMARY SCHOOL</div>
+      </div>
+    </header>
+
+    <div class="address">
+      <span contenteditable data-key="address">Near Laksmi Venkateswara Kalyana Mantapa,</span>
+      <span class="place" contenteditable data-key="place">TOWN</span>
+      <span class="tq">
+        <span contenteditable data-key="taluk">TQ || TALUK</span><br>
+        <span contenteditable data-key="district">DIST. || DISTRICT</span>
+      </span>
+    </div>
+
+    <section class="details">
+      <div class="line">
+        <span contenteditable data-key="lblNo">No.</span>
+        <input class="no" id="receiptNo" aria-label="Receipt number" maxlength="10">
+        <div class="spacer"></div>
+        <span contenteditable data-key="lblDate">Date :</span>
+        <input class="date" id="date" aria-label="Date" maxlength="20">
+      </div>
+      <div class="line">
+        <span contenteditable data-key="lblFrom">Received with thanks from</span>
+        <input id="student" aria-label="Received with thanks from">
+      </div>
+      <div class="line">
+        <input id="student2" aria-label="Received from, second line">
+        <span contenteditable data-key="lblClass">Class :</span>
+        <input class="class" id="className" aria-label="Class">
+      </div>
+    </section>
+
+    <div class="grid thead">
+      <div contenteditable data-key="lblSl">Sl. No.</div>
+      <div contenteditable data-key="lblParticulars">Particulars</div>
+      <div contenteditable data-key="lblRs">Rs.</div>
+    </div>
+
+    <section class="fees" id="fees">
+      <div class="fill" id="feesFill" aria-hidden="true"><div></div><div></div><div></div></div>
+    </section>
+
+    <section class="grid totals">
+      <div class="sl"></div>
+      <div class="total-mid">
+        <span class="total-label" contenteditable data-key="lblTotal">Total Fee Rs.</span>
+      </div>
+      <div class="total-val"><input class="amount money" id="total" aria-label="Total fee" maxlength="14"></div>
+
+      <div class="sl"></div>
+      <div class="total-mid">
+        <label class="pay"><span contenteditable data-key="lblPhonePe">Phone Pe</span><input type="checkbox" class="mode" id="modePhonePe" aria-label="Paid by Phone Pe"></label>
+        <span class="total-label" contenteditable data-key="lblPaid">Paid Fee Rs.</span>
+      </div>
+      <div class="total-val"><input class="amount money" id="paid" aria-label="Paid fee" maxlength="14"></div>
+
+      <div class="sl"></div>
+      <div class="total-mid">
+        <label class="pay"><span contenteditable data-key="lblCash">Cash</span><input type="checkbox" class="mode" id="modeCash" aria-label="Paid by cash"></label>
+        <span class="total-label" contenteditable data-key="lblBalance">Balance Fee Rs.</span>
+      </div>
+      <div class="total-val"><input class="amount" id="balance" aria-label="Balance fee" maxlength="15"></div>
+    </section>
+
+    <div class="line words">
+      <span contenteditable data-key="lblWords">Rupees in words :</span>
+      <input id="words" aria-label="Rupees in words">
+    </div>
+    <div class="terms" contenteditable data-key="terms">T &amp; C : Fees not refundable under any circumstances</div>
+    <div class="sign" contenteditable data-key="sign">Authorised Signatory</div>
+  </main>
+</div>
+
+<script>
+  // Paper size for printing: change to 'A4' to print the receipt enlarged on A4.
+  const PAGE_SIZE = 'A5';
+
+  const STORAGE_KEY = 'feeReceiptTemplate.v1';
+  const FIRST_RECEIPT_NO = '1945';
+  const MAX_ROWS = 20;
+  const LOGO_MAX_PX = 320;
+  const DEFAULT_ROWS = [
+    'Tuition Fees', 'Development Fees', 'Admission Fees', 'Sports Fees', 'Examination Fees',
+    'Uniforms Fees', 'Cultural Activity Fees', 'Annual Day Fees', 'Vehicle Fees',
+    'Medical Expenses Fees', 'Others (Printing/Stationery/Library)'
+  ];
+
+  const $ = id => document.getElementById(id);
+  const feesEl = $('fees');
+
+  /* ---------- Print setup ---------- */
+  const pageStyle = document.createElement('style');
+  pageStyle.textContent = `@page { size: ${PAGE_SIZE} portrait; margin: 0; }`;
+  document.head.appendChild(pageStyle);
+  if (PAGE_SIZE === 'A4') document.documentElement.style.setProperty('--print-zoom', '1.414');
+
+  /* ---------- Amount in words (Indian numbering) ---------- */
+  const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+    'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+  function belowHundred(n) {
+    return n < 20 ? ONES[n] : (TENS[Math.floor(n / 10)] + ' ' + ONES[n % 10]).trim();
+  }
+
+  function integerToWords(n) {
+    if (n === 0) return 'Zero';
+    const parts = [];
+    const crore = Math.floor(n / 10000000);
+    const lakh = Math.floor(n / 100000) % 100;
+    const thousand = Math.floor(n / 1000) % 100;
+    const hundred = Math.floor(n / 100) % 10;
+    const rest = n % 100;
+    if (crore) parts.push(integerToWords(crore) + ' Crore');
+    if (lakh) parts.push(belowHundred(lakh) + ' Lakh');
+    if (thousand) parts.push(belowHundred(thousand) + ' Thousand');
+    if (hundred) parts.push(ONES[hundred] + ' Hundred');
+    if (rest) parts.push(belowHundred(rest));
+    return parts.join(' ');
+  }
+
+  function amountToWords(paise) {
+    const rupees = Math.floor(paise / 100);
+    const cents = paise % 100;
+    const rupeeText = integerToWords(rupees) + (rupees === 1 ? ' Rupee' : ' Rupees');
+    if (!cents) return rupeeText + ' Only';
+    return rupeeText + ' and ' + belowHundred(cents) + ' Paise Only';
+  }
+
+  /* ---------- Money helpers (calculated in paise to avoid rounding errors) ---------- */
+  function cleanMoney(value) {
+    const stripped = value.replace(/[^0-9.]/g, '');
+    const dot = stripped.indexOf('.');
+    if (dot === -1) return stripped;
+    return stripped.slice(0, dot + 1) + stripped.slice(dot + 1).replace(/\./g, '').slice(0, 2);
+  }
+  const toPaise = value => Math.round((parseFloat(value) || 0) * 100);
+  function formatPaise(paise) {
+    return paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2);
+  }
+
+  /* ---------- Calculations ---------- */
+  function recalcTotal() {
+    const amounts = [...feesEl.querySelectorAll('.fee-amount')].map(i => i.value).filter(Boolean);
+    $('total').value = amounts.length ? formatPaise(amounts.reduce((sum, v) => sum + toPaise(v), 0)) : '';
+  }
+
+  function recalcBalance() {
+    const total = $('total').value, paid = $('paid').value;
+    const balance = $('balance');
+    if (!total && !paid) {
+      balance.value = '';
+      balance.classList.remove('negative');
+      return;
+    }
+    const paise = toPaise(total) - toPaise(paid);
+    balance.value = (paise < 0 ? '-' : '') + formatPaise(Math.abs(paise));
+    balance.classList.toggle('negative', paise < 0);
+  }
+
+  function recalcWords() {
+    const paid = $('paid').value;
+    $('words').value = paid ? amountToWords(toPaise(paid)) : '';
+  }
+
+  /* ---------- Saved template (school details, labels, logo, receipt number) ---------- */
+  function loadSaved() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  let saved = loadSaved();
+  let customLogo = saved.logo || null;
+
+  function save() {
+    saved = {
+      texts: Object.fromEntries([...document.querySelectorAll('[data-key]')].map(el => [el.dataset.key, el.textContent])),
+      rows: [...feesEl.querySelectorAll('.label')].map(el => el.textContent),
+      logo: customLogo,
+      receiptNo: $('receiptNo').value
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    } catch (e) {
+      setStatus('Could not save changes in this browser. They will be lost on refresh.', true);
+    }
+  }
+
+  function setStatus(message, isError) {
+    $('status').textContent = message;
+    $('status').classList.toggle('error', !!isError);
+  }
+
+  /* ---------- Fee rows ---------- */
+  function makeEditable(el) {
+    el.addEventListener('input', save);
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+    });
+    el.addEventListener('paste', e => {
+      e.preventDefault();
+      const text = (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' ');
+      document.execCommand('insertText', false, text);
+    });
+  }
+
+  function addRow(labelText) {
+    const row = document.createElement('div');
+    row.className = 'grid row';
+
+    const sl = document.createElement('div');
+    sl.className = 'sl';
+
+    const particular = document.createElement('div');
+    particular.className = 'particular';
+
+    const label = document.createElement('span');
+    label.className = 'label';
+    label.contentEditable = 'true';
+    label.textContent = labelText;
+    makeEditable(label);
+
+    const dots = document.createElement('span');
+    dots.className = 'dots';
+    dots.textContent = '.....';
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove';
+    remove.textContent = '×';
+    remove.title = 'Remove this row';
+    remove.setAttribute('aria-label', 'Remove this row');
+    remove.addEventListener('click', () => {
+      row.remove();
+      renumber();
+      recalcTotal();
+      recalcBalance();
+      save();
+    });
+
+    const amount = document.createElement('input');
+    amount.className = 'amount money fee-amount';
+    amount.maxLength = 12;
+    amount.setAttribute('aria-label', 'Amount');
+
+    particular.append(label, dots, remove);
+    row.append(sl, particular, amount);
+    feesEl.insertBefore(row, $('feesFill'));
+    renumber();
+    return label;
+  }
+
+  function renumber() {
+    const rows = [...feesEl.querySelectorAll('.row')];
+    rows.forEach((row, i) => { row.querySelector('.sl').textContent = (i + 1) + ')'; });
+    $('addBtn').disabled = rows.length >= MAX_ROWS;
+  }
+
+  /* ---------- Receipt actions ---------- */
+  function todayText() {
+    const d = new Date();
+    return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+  }
+
+  function clearEntries() {
+    ['student', 'student2', 'className', 'total', 'paid', 'balance', 'words'].forEach(id => { $(id).value = ''; });
+    $('balance').classList.remove('negative');
+    feesEl.querySelectorAll('.fee-amount').forEach(i => { i.value = ''; });
+    document.querySelectorAll('.mode').forEach(c => { c.checked = false; });
+    $('date').value = todayText();
+  }
+
+  function hasEntries() {
+    return ['student', 'student2', 'className', 'paid'].some(id => $(id).value.trim())
+      || [...feesEl.querySelectorAll('.fee-amount')].some(i => i.value);
+  }
+
+  function newReceipt() {
+    if (hasEntries() && !confirm('Clear this receipt and start the next one? Print it first if you need a copy.')) return;
+    const current = $('receiptNo').value.trim();
+    if (/^\d+$/.test(current)) {
+      $('receiptNo').value = String(Number(current) + 1).padStart(current.length, '0');
+    }
+    clearEntries();
+    save();
+    setStatus('Started receipt No. ' + $('receiptNo').value + '.');
+  }
+
+  /* ---------- Logo ---------- */
+  function showLogo(src) {
+    $('logoImg').src = src;
+    $('watermark').src = src;
+  }
+
+  // Shrinks the upload so it fits in browser storage.
+  function handleLogo(file) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, LOGO_MAX_PX / Math.max(img.naturalWidth || LOGO_MAX_PX, img.naturalHeight || LOGO_MAX_PX));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round((img.naturalWidth || LOGO_MAX_PX) * scale));
+      canvas.height = Math.max(1, Math.round((img.naturalHeight || LOGO_MAX_PX) * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      customLogo = canvas.toDataURL('image/png');
+      showLogo(customLogo);
+      setStatus('Logo updated.');
+      save();
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setStatus('That file could not be read as an image.', true);
+    };
+    img.src = url;
+  }
+
+  /* ---------- Wire up ---------- */
+  document.querySelectorAll('[data-key]').forEach(el => {
+    if (saved.texts && typeof saved.texts[el.dataset.key] === 'string') el.textContent = saved.texts[el.dataset.key];
+    makeEditable(el);
+  });
+
+  (Array.isArray(saved.rows) && saved.rows.length ? saved.rows : DEFAULT_ROWS).forEach(addRow);
+  if (customLogo) showLogo(customLogo);
+  $('receiptNo').value = saved.receiptNo || FIRST_RECEIPT_NO;
+  $('date').value = todayText();
+
+  document.querySelector('.sheet').addEventListener('input', e => {
+    const input = e.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    if (input.classList.contains('money')) input.value = cleanMoney(input.value);
+    if (input.classList.contains('fee-amount')) { recalcTotal(); recalcBalance(); }
+    if (input.id === 'total') recalcBalance();
+    if (input.id === 'paid') { recalcBalance(); recalcWords(); }
+    if (input.id === 'receiptNo') save();
+  });
+
+  // Phone Pe and Cash are either/or; clicking the ticked one clears it.
+  document.querySelectorAll('.mode').forEach(box => {
+    box.addEventListener('change', () => {
+      if (box.checked) document.querySelectorAll('.mode').forEach(other => { if (other !== box) other.checked = false; });
+    });
+  });
+
+  // Clicking a payment label edits its text rather than ticking the box.
+  document.querySelectorAll('.pay [contenteditable]').forEach(el => {
+    el.addEventListener('click', e => e.preventDefault());
+  });
+
+  $('printBtn').addEventListener('click', () => window.print());
+  $('newBtn').addEventListener('click', newReceipt);
+  $('addBtn').addEventListener('click', () => {
+    const label = addRow('New Fee');
+    label.focus();
+    document.getSelection().selectAllChildren(label);
+    save();
+  });
+  $('logoBtn').addEventListener('click', () => $('logoFile').click());
+  $('logoFile').addEventListener('change', e => {
+    if (e.target.files[0]) handleLogo(e.target.files[0]);
+    e.target.value = '';
+  });
+</script>
+</body>
+</html>

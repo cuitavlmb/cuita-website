@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drudikarana Patra</title>
+<style>
+  :root {
+    --brand: #17335f;
+    --accent: #c8101e;
+    --ink: #1b1f27;
+    --muted: #55607a;
+    --edit: #fff6d6;
+    --kannada: "Nirmala UI", Tunga, "Noto Sans Kannada", Arial, sans-serif;
+    --serif: "Times New Roman", Times, serif;
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #e6e8ec; color: var(--ink); font-family: var(--kannada); }
+
+  /* Toolbar (screen only) */
+  .toolbar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px 16px; background: #fff; border-bottom: 1px solid #cfd3da;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  .toolbar button {
+    font: inherit; font-size: 14px; padding: 8px 14px; cursor: pointer;
+    border: 1px solid var(--brand); border-radius: 6px; background: #fff; color: var(--brand);
+  }
+  .toolbar button.primary { background: var(--brand); color: #fff; }
+  .status { font-size: 13px; color: #555; margin-left: auto; }
+  .status.error { color: var(--accent); }
+
+  .stage { padding: 20px 16px; overflow-x: auto; }
+
+  /* The certificate, sized in mm to match a landscape A5 page */
+  .sheet {
+    width: 210mm; height: 147mm; margin: 0 auto; padding: 3.5mm;
+    background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.2);
+    font-size: 11pt;
+  }
+  .frame {
+    position: relative; height: 100%; padding: 2.5mm 6mm 2.5mm;
+    border: 3px double var(--ink);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .watermark {
+    position: absolute; left: 50%; top: 58%; width: 62mm; height: 62mm;
+    transform: translate(-50%, -50%); object-fit: contain; opacity: .1; pointer-events: none;
+  }
+  .header, .title, .body { position: relative; }
+
+  [contenteditable] { outline: none; border-radius: 2px; }
+  [contenteditable]:hover { background: var(--edit); }
+  [contenteditable]:focus { background: var(--edit); box-shadow: 0 0 0 1px #d9b84a; }
+  input { font: inherit; color: inherit; border: 0; background: transparent; outline: none; min-width: 0; }
+  input:hover, input:focus { background: var(--edit); }
+
+  /* Letterhead */
+  .header { display: flex; gap: 3mm; align-items: center; }
+  .logo { flex: none; width: 22mm; height: 22mm; padding: 0; border: 0; background: none; cursor: pointer; }
+  .logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .brand { flex: 1; min-width: 0; text-align: center; font-family: var(--serif); line-height: 1.15; }
+  .trust { font-size: 9.5pt; font-weight: 700; }
+  .school { font-size: 16pt; font-weight: 700; }
+  .sub { font-size: 10.5pt; font-weight: 700; }
+  .contact { font-size: 8.5pt; }
+  .photo {
+    flex: none; width: 22mm; height: 26mm; padding: 0; cursor: pointer;
+    border: 1px dashed var(--muted); background: none; color: var(--muted);
+    font: inherit; font-size: 8pt; overflow: hidden;
+  }
+  .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .photo img[hidden] { display: none; }
+  .photo.filled { border: 0; }
+
+  .title { text-align: center; font-size: 16pt; font-weight: 700; line-height: 1.3; }
+
+  /* Certificate sentence: Kannada wording with dotted fill-in lines */
+  .body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; padding-top: .5mm; }
+  .line { display: flex; align-items: baseline; gap: 1mm; line-height: 1.4; }
+  .line > span { flex: none; font-weight: 600; }
+  .line input {
+    flex: 1 1 0; text-align: center; padding: 0 1mm;
+    border-bottom: 1.5px dotted var(--ink);
+    font-family: var(--serif); font-weight: 700; color: var(--brand);
+  }
+  .line input.short { flex: 0 0 24mm; }
+  .line input.words { font-size: 10pt; padding: 0; }
+  .line input.red { color: var(--accent); font-size: 12pt; }
+  .line .spacer { flex: 1 1 0; }
+  .line input.plain { flex: 0 0 42mm; border-bottom: 0; text-align: left; }
+  .line input.sats { flex: 0 0 36mm; }
+  .line.indent { justify-content: flex-end; }
+  .sign { font-weight: 600; }
+
+  @media print {
+    body { background: #fff; }
+    .toolbar { display: none !important; }
+    .stage { padding: 0; overflow: visible; }
+    .sheet { margin: 0; box-shadow: none; zoom: var(--print-zoom, 1); break-inside: avoid; }
+    [contenteditable], input { background: none !important; box-shadow: none !important; }
+    .logo, .photo { cursor: default; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button type="button" class="primary" id="printBtn">Print / Save as PDF</button>
+  <button type="button" id="newBtn">New Certificate</button>
+  <span class="status" id="status" role="status">Click any text to edit it. Click the logo or photo box to upload an image.</span>
+</div>
+
+<div class="stage">
+  <main class="sheet">
+    <div class="frame">
+      <img class="watermark" id="watermark" src="images/school-logo.png" alt="">
+
+      <header class="header">
+        <button type="button" class="logo" id="logoBtn" aria-label="Upload school logo" title="Click to upload the school logo">
+          <img id="logoImg" src="images/school-logo.png" alt="School logo">
+        </button>
+        <input type="file" id="logoFile" accept="image/*" hidden>
+        <div class="brand">
+          <div class="trust" contenteditable data-key="trust">CUITA EDUCATIONAL TRUST</div>
+          <div class="school" contenteditable data-key="school">CUITA SCHOOL</div>
+          <div class="sub" contenteditable data-key="sub">PRE-PRIMARY / LOWER PRIMARY SCHOOL</div>
+          <div class="contact" contenteditable data-key="contact">Address to be updated, Town - 000000,</div>
+          <div class="contact" contenteditable data-key="contact2">Taluk Tq, District Dist, Mob: 9110258028</div>
+        </div>
+        <button type="button" class="photo" id="photoBtn" aria-label="Upload student photo" title="Click to upload the student photo">
+          <span id="photoHint">ಭಾವಚಿತ್ರ</span>
+          <img id="photoImg" alt="Student photo" hidden>
+        </button>
+        <input type="file" id="photoFile" accept="image/*" hidden>
+      </header>
+
+      <div class="title"><span contenteditable data-key="title">ಶಾಲಾ ದೃಢೀಕರಣ ಪತ್ರ</span></div>
+
+      <section class="body">
+        <div class="line">
+          <span contenteditable data-key="lblStudent">ಚಿ : ಕುಮಾರ/ಕುಮಾರಿ</span>
+          <input id="student" aria-label="Student name">
+          <span contenteditable data-key="lblStudentEnd">ಇವರ</span>
+        </div>
+        <div class="line">
+          <span contenteditable data-key="lblFather">ತಂದೆ</span>
+          <input id="father" aria-label="Father name">
+          <span contenteditable data-key="lblMother">ತಾಯಿ</span>
+          <input id="mother" aria-label="Mother name">
+        </div>
+        <div class="line">
+          <span contenteditable data-key="lblVillage">ಇವರು</span>
+          <input id="village" aria-label="Village or town">
+        </div>
+        <div class="line">
+          <input id="taluk" aria-label="Taluk">
+          <span contenteditable data-key="lblTaluk">ತಾಲ್ಲೂಕು,</span>
+          <input id="district" aria-label="District">
+          <span contenteditable data-key="lblDistrict">ಜಿಲ್ಲೆ</span>
+        </div>
+        <div class="line indent">
+          <span contenteditable data-key="statement">ಇವರು ಈ ಶಾಲೆಯಲ್ಲಿ ವ್ಯಾಸಂಗ ಮಾಡುತ್ತಿದ್ದು / ಮಾಡಿದ್ದು ಶಾಲಾ ದಾಖಲಾತಿಯಲ್ಲಿ</span>
+        </div>
+        <div class="line">
+          <span contenteditable data-key="lblDob">ಇವರ ಹುಟ್ಟಿದ ದಿನಾಂಕ</span>
+          <input class="short" id="dob" aria-label="Date of birth, day-month-year" placeholder="dd-mm-yyyy" maxlength="10">
+          <span contenteditable data-key="lblDobWords">(ಅಕ್ಷರದಲ್ಲಿ</span>
+          <input class="words" id="dobWords" aria-label="Date of birth in words">
+          <span>)</span>
+        </div>
+        <div class="line">
+          <span contenteditable data-key="lblCaste">ಮತ್ತು ಜಾತಿ</span>
+          <input id="caste" aria-label="Caste">
+          <span contenteditable data-key="lblRecorded">ಎಂದು</span>
+        </div>
+        <div class="line">
+          <span contenteditable data-key="lblAdmission">ನಮೂದಾಗಿರುತ್ತದೆ. ದಾಖಲಾತಿ ನಂ.</span>
+          <input class="red" id="admissionNo" aria-label="Admission number">
+          <span contenteditable data-key="lblAdmissionEnd">ಆಗಿದೆ</span>
+        </div>
+        <div class="line">
+          <span contenteditable data-key="lblCertify">ಎಂದು ದೃಢೀಕರಿಸುತ್ತೇನೆ. ( SATS :</span>
+          <input class="sats" id="sats" aria-label="SATS number">
+          <span>).</span>
+        </div>
+        <div class="line">
+          <span contenteditable data-key="lblPlace">ಸ್ಥಳ :</span>
+          <input class="plain" id="place" aria-label="Place" value="Town">
+        </div>
+        <div class="line">
+          <span contenteditable data-key="lblDate">ದಿನಾಂಕ :</span>
+          <input class="plain" id="date" aria-label="Date" maxlength="20">
+          <div class="spacer"></div>
+          <span class="sign" contenteditable data-key="sign">ಪ್ರಾಂಶುಪಾಲರ ಸಹಿ</span>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+  // Paper size for printing: change to 'A4' to print the certificate enlarged on A4.
+  const PAGE_SIZE = 'A5';
+
+  const STORAGE_KEY = 'drudikaranaTemplate.v2';
+  const LOGO_MAX_PX = 320;
+  const PHOTO_MAX_PX = 480;
+  const SAVED_FIELDS = ['place'];
+  const ENTRY_FIELDS = ['student', 'father', 'mother', 'village', 'taluk', 'district',
+    'dob', 'dobWords', 'caste', 'admissionNo', 'sats'];
+
+  const $ = id => document.getElementById(id);
+
+  /* ---------- Print setup ---------- */
+  const pageStyle = document.createElement('style');
+  pageStyle.textContent = `@page { size: ${PAGE_SIZE} landscape; margin: 0; }`;
+  document.head.appendChild(pageStyle);
+  if (PAGE_SIZE === 'A4') document.documentElement.style.setProperty('--print-zoom', '1.414');
+
+  /* ---------- Date of birth in words ---------- */
+  const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+    'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+    'September', 'October', 'November', 'December'];
+
+  function belowHundred(n) {
+    return n < 20 ? ONES[n] : (TENS[Math.floor(n / 10)] + ' ' + ONES[n % 10]).trim();
+  }
+
+  function yearToWords(y) {
+    const parts = [ONES[Math.floor(y / 1000)] + ' Thousand'];
+    const hundreds = Math.floor(y / 100) % 10;
+    if (hundreds) parts.push(ONES[hundreds] + ' Hundred');
+    if (y % 100) parts.push(belowHundred(y % 100));
+    return parts.join(' ');
+  }
+
+  function dobToWords(text) {
+    const m = text.trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+    if (!m) return '';
+    const day = Number(m[1]), month = Number(m[2]), year = Number(m[3]);
+    const d = new Date(year, month - 1, day);
+    if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day || year < 1000) return '';
+    return belowHundred(day) + ' ' + MONTHS[month - 1] + ' ' + yearToWords(year);
+  }
+
+  /* ---------- Saved template (school details, labels, logo) ---------- */
+  function loadSaved() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  let saved = loadSaved();
+  let customLogo = saved.logo || null;
+
+  function save() {
+    saved = {
+      texts: Object.fromEntries([...document.querySelectorAll('[data-key]')].map(el => [el.dataset.key, el.textContent])),
+      fields: Object.fromEntries(SAVED_FIELDS.map(id => [id, $(id).value])),
+      logo: customLogo
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    } catch (e) {
+      setStatus('Could not save changes in this browser. They will be lost on refresh.', true);
+    }
+  }
+
+  function setStatus(message, isError) {
+    $('status').textContent = message;
+    $('status').classList.toggle('error', !!isError);
+  }
+
+  function makeEditable(el) {
+    el.addEventListener('input', save);
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+    });
+    el.addEventListener('paste', e => {
+      e.preventDefault();
+      const text = (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' ');
+      document.execCommand('insertText', false, text);
+    });
+  }
+
+  /* ---------- Images ---------- */
+  // Shrinks an upload to maxPx so it stays light, then hands back a data URL.
+  function readImage(file, maxPx, onDone) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxPx / Math.max(img.naturalWidth || maxPx, img.naturalHeight || maxPx));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round((img.naturalWidth || maxPx) * scale));
+      canvas.height = Math.max(1, Math.round((img.naturalHeight || maxPx) * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      onDone(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setStatus('That file could not be read as an image.', true);
+    };
+    img.src = url;
+  }
+
+  function showLogo(src) {
+    $('logoImg').src = src;
+    $('watermark').src = src;
+  }
+
+  function setPhoto(src) {
+    $('photoImg').src = src || '';
+    $('photoImg').hidden = !src;
+    $('photoHint').hidden = !!src;
+    $('photoBtn').classList.toggle('filled', !!src);
+  }
+
+  /* ---------- Certificate actions ---------- */
+  function todayText() {
+    const d = new Date();
+    return String(d.getDate()).padStart(2, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + d.getFullYear();
+  }
+
+  function newCertificate() {
+    const hasEntries = ENTRY_FIELDS.some(id => $(id).value.trim()) || !$('photoImg').hidden;
+    if (hasEntries && !confirm('Clear this certificate and start a new one? Print it first if you need a copy.')) return;
+    ENTRY_FIELDS.forEach(id => { $(id).value = ''; });
+    setPhoto(null);
+    $('date').value = todayText();
+    setStatus('Started a new certificate.');
+  }
+
+  /* ---------- Wire up ---------- */
+  document.querySelectorAll('[data-key]').forEach(el => {
+    if (saved.texts && typeof saved.texts[el.dataset.key] === 'string') el.textContent = saved.texts[el.dataset.key];
+    makeEditable(el);
+  });
+  SAVED_FIELDS.forEach(id => {
+    if (saved.fields && typeof saved.fields[id] === 'string') $(id).value = saved.fields[id];
+    $(id).addEventListener('input', save);
+  });
+  if (customLogo) showLogo(customLogo);
+  $('date').value = todayText();
+
+  $('dob').addEventListener('input', () => {
+    $('dobWords').value = dobToWords($('dob').value);
+  });
+
+  $('printBtn').addEventListener('click', () => window.print());
+  $('newBtn').addEventListener('click', newCertificate);
+  $('logoBtn').addEventListener('click', () => $('logoFile').click());
+  $('logoFile').addEventListener('change', e => {
+    if (e.target.files[0]) {
+      readImage(e.target.files[0], LOGO_MAX_PX, src => {
+        customLogo = src;
+        showLogo(src);
+        setStatus('Logo updated.');
+        save();
+      });
+    }
+    e.target.value = '';
+  });
+  $('photoBtn').addEventListener('click', () => $('photoFile').click());
+  $('photoFile').addEventListener('change', e => {
+    if (e.target.files[0]) readImage(e.target.files[0], PHOTO_MAX_PX, setPhoto);
+    e.target.value = '';
+  });
+</script>
+</body>
+</html>

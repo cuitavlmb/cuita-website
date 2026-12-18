@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hall Ticket</title>
+<style>
+  :root {
+    --navy: #17335f;
+    --accent: #c8101e;
+    --ink: #1b1f27;
+    --muted: #55607a;
+    --edit: #fff6d6;
+    --tint: #e8edf6;
+    --sans: Arial, Helvetica, "Liberation Sans", sans-serif;
+    --serif: "Times New Roman", Times, "Liberation Serif", serif;
+    --rowh: 11mm;
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #e6e8ec; color: var(--ink); font-family: var(--sans); }
+
+  /* Toolbar (screen only) */
+  .toolbar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px 16px; background: #fff; border-bottom: 1px solid #cfd3da;
+  }
+  .toolbar button {
+    font: inherit; font-size: 14px; padding: 8px 14px; cursor: pointer;
+    border: 1px solid var(--navy); border-radius: 6px; background: #fff; color: var(--navy);
+  }
+  .toolbar button.primary { background: var(--navy); color: #fff; }
+  .toolbar button:disabled { opacity: .45; cursor: not-allowed; }
+  .status { font-size: 13px; color: #555; margin-left: auto; }
+  .status.error { color: var(--accent); }
+
+  .stage { padding: 20px 16px; overflow-x: auto; }
+
+  /* One A4 portrait page: one hall ticket */
+  .sheet {
+    width: 210mm; height: 148mm; margin: 0 auto; padding: 4mm;
+    background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.2);
+    font-size: 10pt;
+  }
+  .frame {
+    position: relative; height: 100%; padding: 3.5mm 6mm 3mm;
+    border: 1.5pt solid var(--ink); outline: .5pt solid var(--ink); outline-offset: -1.6mm;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .watermark {
+    position: absolute; left: 50%; top: 52%; width: 80mm; height: 80mm;
+    transform: translate(-50%, -50%); object-fit: contain; opacity: .07; pointer-events: none;
+  }
+  .frame > *:not(.watermark) { position: relative; }
+
+  [contenteditable] { outline: none; border-radius: 2px; }
+  [contenteditable]:hover { background: var(--edit); }
+  [contenteditable]:focus { background: var(--edit); box-shadow: 0 0 0 1px #d9b84a; }
+
+  /* Letterhead */
+  .letterhead { display: flex; align-items: center; gap: 4mm; padding: 1.5mm 3mm; border: .9pt solid var(--ink); }
+  .logo { flex: none; width: 19mm; height: 19mm; padding: 0; border: 0; background: none; cursor: pointer; }
+  .logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .brand { flex: 1; min-width: 0; text-align: center; padding-right: 22mm; font-family: var(--serif); line-height: 1.2; }
+  .trust { font-size: 8pt; font-weight: 700; }
+  .school { font-size: 14pt; font-weight: 700; }
+  .org { font-size: 9pt; font-weight: 700; color: var(--navy); }
+  .address { font-size: 7.5pt; }
+
+  /* Title band */
+  .title {
+    margin-top: 2mm; padding: .8mm 0; text-align: center; background: var(--navy); color: #fff;
+    font-size: 15pt; font-weight: 700; letter-spacing: 4px;
+  }
+  .exam-line {
+    margin-top: 1mm; padding: .6mm 0; text-align: center; border: .9pt solid var(--navy);
+    background: var(--tint); font-size: 11pt; font-weight: 700; color: var(--navy);
+  }
+
+  /* Student details */
+  .student { display: flex; margin-top: 2.5mm; }
+  .fields { flex: 1; min-width: 0; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 2mm 6mm; align-content: space-between; }
+  .field { display: flex; align-items: baseline; gap: 2mm; min-width: 0; }
+  .field.wide { grid-column: 1 / -1; }
+  .field > .lbl { flex: none; font-weight: 700; font-size: 9.5pt; }
+  .fill {
+    flex: 1; min-width: 0; padding: 0 1.5mm; border-bottom: 1.2px dotted #2b2f38;
+    font-weight: 700; font-size: 11pt; color: var(--navy); line-height: 1.15; white-space: nowrap; overflow: hidden;
+  }
+  .fill.red { color: var(--accent); }
+
+  /* Exam schedule */
+  .schedule-wrap { flex: 1 1 0; min-height: 0; overflow: hidden; margin-top: 2mm; display: flex; flex-direction: column; }
+  .section-label { font-weight: 700; font-size: 8.5pt; color: var(--navy); margin-bottom: .6mm; letter-spacing: .5px; }
+  table.schedule { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .schedule th, .schedule td { border: 1pt solid var(--navy); text-align: center; padding: 0 1mm; }
+  .schedule th { background: var(--navy); color: #fff; font-size: 8pt; height: 5.5mm; }
+  .schedule td { height: var(--rowh); font-weight: 700; font-size: var(--cellpt, 10.5pt); white-space: nowrap; }
+  .schedule td.subject { text-align: left; padding-left: 3mm; }
+  .schedule td.sl { background: var(--tint); }
+  .schedule td .date-sub { display: block; font-size: 8.5pt; font-weight: 400; color: var(--muted); }
+  .schedule .rm { position: absolute; width: 4.5mm; height: 4.5mm; margin: -2.2mm 0 0 -2.2mm; padding: 0; line-height: 1; font-size: 9pt;
+    border: 0; border-radius: 50%; background: #fff; color: #777; cursor: pointer; box-shadow: 0 0 0 1px #bbb; }
+  .schedule .rm:hover { background: var(--accent); color: #fff; }
+
+  /* Signatures along the bottom */
+  .signs { margin-top: 2mm; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10mm; align-items: end; }
+  .sig { text-align: center; font-size: 9.5pt; font-weight: 700; }
+  .sig .line { height: 9mm; border-bottom: 1px solid var(--ink); margin: 0 1mm 1.2mm; }
+
+  @media print {
+    body { background: #fff; }
+    .toolbar, .rm { display: none !important; }
+    .stage { padding: 0; overflow: visible; }
+    .sheet { margin: 0; box-shadow: none; break-inside: avoid; }
+    [contenteditable] { background: none !important; box-shadow: none !important; }
+    .schedule th { background: var(--navy) !important; }
+    .logo { cursor: default; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button type="button" class="primary" id="printBtn">Print / Save as PDF</button>
+  <button type="button" id="addBtn">+ Add Subject</button>
+  <button type="button" id="newBtn">New Hall Ticket</button>
+  <span class="status" id="status" role="status">Click any text to edit it. Click the logo to upload your own.</span>
+</div>
+
+<div class="stage">
+  <main class="sheet">
+    <div class="frame">
+      <img class="watermark" id="watermark" src="images/school-logo.png" alt="">
+
+      <header class="letterhead">
+        <button type="button" class="logo" id="logoBtn" aria-label="Upload school logo" title="Click to upload the school logo">
+          <img id="logoImg" src="images/school-logo.png" alt="School logo">
+        </button>
+        <input type="file" id="logoFile" accept="image/*" hidden>
+        <div class="brand">
+          <div class="trust" contenteditable data-key="trust">CUITA EDUCATIONAL TRUST</div>
+          <div class="school" contenteditable data-key="school">CUITA SCHOOL</div>
+          <div class="org" contenteditable data-key="org">PRE-PRIMARY / LOWER PRIMARY SCHOOL</div>
+          <div class="address" contenteditable data-key="address">Address to be updated</div>
+          <div class="address" contenteditable data-key="phone">MOB : 9110258028</div>
+        </div>
+      </header>
+
+      <div class="title"><span contenteditable data-key="title">HALL TICKET</span></div>
+      <div class="exam-line"><span contenteditable data-field="exam" id="exam">SA-1 EXAMINATION &nbsp;·&nbsp; 2025-26</span></div>
+
+      <section class="student">
+        <div class="fields">
+          <div class="field wide"><span class="lbl" contenteditable data-key="lblName">STUDENT NAME:</span><span class="fill red" contenteditable data-field="name" id="name">SANVI R. GOWDA</span></div>
+          <div class="field"><span class="lbl" contenteditable data-key="lblClass">CLASS:</span><span class="fill" contenteditable data-field="className" id="className">Class 1</span></div>
+          <div class="field"><span class="lbl" contenteditable data-key="lblSection">SECTION:</span><span class="fill" contenteditable data-field="section" id="section">A</span></div>
+          <div class="field"><span class="lbl" contenteditable data-key="lblRoll">ROLL NO:</span><span class="fill red" contenteditable data-field="roll" id="roll">07</span></div>
+        </div>
+      </section>
+
+      <section class="schedule-wrap" id="scheduleWrap">
+        <div class="section-label" contenteditable data-key="lblSchedule">EXAMINATION SCHEDULE</div>
+        <table class="schedule">
+          <colgroup><col style="width: 10mm"><col style="width: 36mm"><col><col style="width: 46mm"><col style="width: 19mm"><col style="width: 26mm"></colgroup>
+          <thead>
+            <tr>
+              <th contenteditable data-key="thSl">Sl.</th>
+              <th contenteditable data-key="thDate">DATE</th>
+              <th contenteditable data-key="thSubject">SUBJECT</th>
+              <th contenteditable data-key="thTime">TIME</th>
+              <th contenteditable data-key="thMax">MAX MARKS</th>
+              <th contenteditable data-key="thInv">INVIGILATOR</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
+
+      <section class="signs">
+        <div class="sig"><div class="line"></div><div contenteditable data-key="sigStudent">STUDENT'S SIGNATURE</div></div>
+        <div class="sig"><div class="line"></div><div contenteditable data-key="sigTeacher">CLASS TEACHER</div></div>
+        <div class="sig"><div class="line"></div><div contenteditable data-key="sigHm">HEAD MASTER</div></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+  const STORAGE_KEY = 'hallTicketTemplate.v1';
+  const LOGO_MAX_PX = 320;
+    const MAX_SUBJECTS = 8;
+  const DEFAULT_ROWS = [
+    ['Mon, 10-11-2025', 'Kannada', '09:30 AM - 11:30 AM', '40'],
+    ['Tue, 11-11-2025', 'English', '09:30 AM - 11:30 AM', '40'],
+    ['Wed, 12-11-2025', 'Maths', '09:30 AM - 11:30 AM', '40'],
+    ['Thu, 13-11-2025', 'Hindi', '09:30 AM - 11:30 AM', '40'],
+    ['Fri, 14-11-2025', 'Science', '09:30 AM - 11:30 AM', '40'],
+    ['Sat, 15-11-2025', 'Social Science', '09:30 AM - 11:30 AM', '40'],
+    ['Mon, 17-11-2025', 'English Grammar', '09:30 AM - 11:00 AM', '40'],
+    ['Tue, 18-11-2025', 'Physical Education', '09:30 AM - 10:30 AM', '40']
+  ];
+
+  const $ = id => document.getElementById(id);
+  const rowsEl = $('rows');
+  const fields = [...document.querySelectorAll('[data-field]')];
+
+  /* ---------- Print setup ---------- */
+  const pageStyle = document.createElement('style');
+  pageStyle.textContent = '@page { size: 210mm 148mm; margin: 0; }';
+  document.head.appendChild(pageStyle);
+
+  /* ---------- Saved template (school details, wording, logo) ---------- */
+  function loadSaved() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  let saved = loadSaved();
+  let customLogo = saved.logo || null;
+
+  function save() {
+    saved = {
+      texts: Object.fromEntries([...document.querySelectorAll('[data-key]')].map(el => [el.dataset.key, el.innerHTML])),
+      logo: customLogo
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    } catch (e) {
+      setStatus('Could not save changes in this browser. They will be lost on refresh.', true);
+    }
+  }
+
+  function setStatus(message, isError) {
+    $('status').textContent = message;
+    $('status').classList.toggle('error', !!isError);
+  }
+
+  function makeEditable(el, onChange) {
+    el.addEventListener('input', onChange);
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+    });
+    el.addEventListener('paste', e => {
+      e.preventDefault();
+      const text = (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' ');
+      document.execCommand('insertText', false, text);
+    });
+  }
+
+  /* ---------- Subject rows: they grow or shrink so the page always looks filled ---------- */
+  function fitRows() {
+    const n = Math.max(1, rowsEl.children.length);
+    const wrap = $('scheduleWrap');
+    const mmPx = 96 / 25.4;
+    const free = wrap.clientHeight / mmPx - 4.5 - 7.5;  // label + header row
+    const h = Math.max(4.6, Math.min(11, free / n));
+    document.documentElement.style.setProperty('--rowh', h.toFixed(2) + 'mm');
+    document.documentElement.style.setProperty('--cellpt', h < 6.5 ? '8.5pt' : h < 8 ? '9.5pt' : '10.5pt');
+  }
+
+  function addRow(values) {
+    if (rowsEl.children.length >= MAX_SUBJECTS) return;
+    const tr = document.createElement('tr');
+    const cells = ['sl', 'date', 'subject', 'time', 'max', 'inv'];
+    cells.forEach((c, i) => {
+      const td = document.createElement('td');
+      if (c === 'sl') {
+        td.className = 'sl';
+        td.textContent = rowsEl.children.length + 1;
+        const rm = document.createElement('button');
+        rm.type = 'button'; rm.className = 'rm'; rm.textContent = '×'; rm.title = 'Remove this subject';
+        rm.addEventListener('click', () => { tr.remove(); renumber(); fitRows(); });
+        td.prepend(rm);
+      } else {
+        td.contentEditable = 'true';
+        if (c === 'subject') td.className = 'subject';
+        const v = values ? values[i - 1] : '';
+        td.textContent = v || '';
+        makeEditable(td, () => {});
+      }
+      tr.appendChild(td);
+    });
+    rowsEl.appendChild(tr);
+    fitRows();
+  }
+
+  function renumber() {
+    [...rowsEl.children].forEach((tr, i) => {
+      const td = tr.children[0];
+      [...td.childNodes].forEach(n => { if (n.nodeType === 3) n.remove(); });
+      td.appendChild(document.createTextNode(i + 1));
+    });
+    $('addBtn').disabled = rowsEl.children.length >= MAX_SUBJECTS;
+  }
+
+  /* ---------- Images ---------- */
+  function readImage(file, maxPx, onDone) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxPx / Math.max(img.naturalWidth || maxPx, img.naturalHeight || maxPx));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round((img.naturalWidth || maxPx) * scale));
+      canvas.height = Math.max(1, Math.round((img.naturalHeight || maxPx) * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      onDone(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setStatus('That file could not be read as an image.', true);
+    };
+    img.src = url;
+  }
+
+  function setLogo(src) {
+    $('logoImg').src = src;
+    $('watermark').src = src;
+  }
+
+  /* ---------- Actions ---------- */
+  function newTicket() {
+    if (!confirm('Clear this hall ticket and start a new one? Print it first if you need a copy.')) return;
+    fields.forEach(f => { if (f.id !== 'exam') f.textContent = ''; });
+    rowsEl.innerHTML = '';
+    for (let i = 0; i < 6; i++) addRow();
+    renumber();
+    setStatus('Started a new hall ticket.');
+  }
+
+  /* ---------- Wire up ---------- */
+  document.querySelectorAll('[data-key]').forEach(el => {
+    if (saved.texts && typeof saved.texts[el.dataset.key] === 'string') el.innerHTML = saved.texts[el.dataset.key];
+    makeEditable(el, save);
+  });
+  fields.forEach(f => makeEditable(f, () => {}));
+  if (customLogo) setLogo(customLogo);
+  DEFAULT_ROWS.forEach(r => addRow(r));
+  renumber();
+  window.addEventListener('resize', fitRows);
+  window.addEventListener('load', fitRows);
+
+  $('printBtn').addEventListener('click', () => window.print());
+  $('addBtn').addEventListener('click', () => { addRow(); renumber(); });
+  $('newBtn').addEventListener('click', newTicket);
+  $('logoBtn').addEventListener('click', () => $('logoFile').click());
+  $('logoFile').addEventListener('change', e => {
+    if (e.target.files[0]) {
+      readImage(e.target.files[0], LOGO_MAX_PX, src => { customLogo = src; setLogo(src); setStatus('Logo updated.'); save(); });
+    }
+    e.target.value = '';
+  });
+</script>
+</body>
+</html>

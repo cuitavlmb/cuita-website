@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Certificate</title>
+<style>
+  :root {
+    --navy: #17335f;
+    --accent: #c8101e;
+    --ink: #1b1f27;
+    --muted: #55607a;
+    --edit: #fff6d6;
+    --sans: Arial, Helvetica, "Liberation Sans", sans-serif;
+    --serif: "Times New Roman", Times, "Liberation Serif", serif;
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #e6e8ec; color: var(--ink); font-family: var(--sans); }
+
+  /* Toolbar (screen only) */
+  .toolbar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px 16px; background: #fff; border-bottom: 1px solid #cfd3da;
+  }
+  .toolbar button {
+    font: inherit; font-size: 14px; padding: 8px 14px; cursor: pointer;
+    border: 1px solid var(--navy); border-radius: 6px; background: #fff; color: var(--navy);
+  }
+  .toolbar button.primary { background: var(--navy); color: #fff; }
+  .status { font-size: 13px; color: #555; margin-left: auto; }
+  .status.error { color: var(--accent); }
+
+  .stage { padding: 20px 16px; overflow-x: auto; }
+
+  /* One A4 portrait page */
+  .sheet {
+    width: 210mm; height: 296mm; margin: 0 auto; padding: 7mm;
+    background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.2);
+    font-size: 13.5pt;
+  }
+  .frame {
+    position: relative; height: 100%; padding: 7mm 7mm 6mm;
+    border: 1.5pt solid var(--ink); outline: .5pt solid var(--ink); outline-offset: -2.2mm;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .watermark {
+    position: absolute; left: 50%; top: 52%; width: 100mm; height: 100mm;
+    transform: translate(-50%, -50%); object-fit: contain; opacity: .08; pointer-events: none;
+  }
+  .frame > *:not(.watermark) { position: relative; }
+
+  [contenteditable] { outline: none; border-radius: 2px; }
+  [contenteditable]:hover { background: var(--edit); }
+  [contenteditable]:focus { background: var(--edit); box-shadow: 0 0 0 1px #d9b84a; }
+
+  /* Letterhead box: the form's "name, address and phone of the institution" */
+  .letterhead { display: flex; align-items: center; gap: 4mm; padding: 3mm 4mm; border: .9pt solid var(--ink); }
+  .logo { flex: none; width: 28mm; height: 28mm; padding: 0; border: 0; background: none; cursor: pointer; }
+  .logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .brand { flex: 1; min-width: 0; text-align: center; padding-right: 32mm; font-family: var(--serif); line-height: 1.25; }
+  .trust { font-size: 9.5pt; font-weight: 700; }
+  .school { font-size: 17pt; font-weight: 700; }
+  .org { font-size: 10.5pt; font-weight: 700; color: var(--navy); }
+  .address { font-size: 8.5pt; margin-top: .6mm; }
+
+  /* Date and SATS number, top right */
+  .meta { align-self: flex-end; margin-top: 4mm; display: grid; grid-template-columns: auto 34mm; gap: 1.5mm 2mm; align-items: baseline; font-weight: 700; font-size: 11pt; }
+  .meta > span:nth-child(odd) { text-align: right; }
+
+  .title { margin: 8mm 0 0; text-align: center; font-size: 24pt; font-weight: 700; letter-spacing: .5px; }
+  .title span { padding: 0 3mm 1mm; border-bottom: 1.6pt solid var(--ink); }
+
+  /* The certificate sentence: wording stays editable, blanks are dotted fill-in fields */
+  /* Each row is one phrase with its blank, so a label is never split from its dotted line */
+  .rows { margin: 8mm 3mm 0; }
+  .row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 2.4mm; line-height: 8.6mm; }
+  .row .fill { flex: 1 1 0; max-width: 100%; }
+  .closing { margin: 4mm 3mm 0 13mm; line-height: 8.6mm; }
+  .fill {
+    display: inline-block; min-width: 24mm; padding: 0 1.5mm; text-align: center;
+    border-bottom: 1.4px dotted #2b2f38; font-weight: 700; color: var(--navy); line-height: .9;
+    white-space: pre-wrap; vertical-align: baseline;
+  }
+  .fill.red { color: var(--accent); }
+
+  /* Signature and seal */
+  .signature { display: flex; justify-content: space-between; align-items: flex-end; margin: 10mm 8mm 0 10mm; }
+  .seal {
+    width: 40mm; height: 27mm; display: flex; align-items: center; justify-content: center; text-align: center;
+    border: 1px dashed var(--muted); border-radius: 50%; color: var(--muted); font-size: 8.5pt;
+  }
+  .sign-block { width: 80mm; text-align: center; font-size: 10pt; line-height: 1.35; }
+  .sign-block .space { height: 16mm; }
+  .sign-block .name-line { margin-top: 5mm; text-align: left; display: flex; align-items: baseline; gap: 1.5mm; }
+  .sign-block .name-line .fill { flex: 1; min-width: 0; }
+
+  @media print {
+    body { background: #fff; }
+    .toolbar { display: none !important; }
+    .stage { padding: 0; overflow: visible; }
+    .sheet { margin: 0; box-shadow: none; break-inside: avoid; }
+    [contenteditable] { background: none !important; box-shadow: none !important; }
+    .logo { cursor: default; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button type="button" class="primary" id="printBtn">Print / Save as PDF</button>
+  <button type="button" id="newBtn">New Certificate</button>
+  <span class="status" id="status" role="status">Click any text to edit it. Click the logo to upload your own.</span>
+</div>
+
+<div class="stage">
+  <main class="sheet">
+    <div class="frame">
+      <img class="watermark" id="watermark" src="images/school-logo.png" alt="">
+
+      <header class="letterhead">
+        <button type="button" class="logo" id="logoBtn" aria-label="Upload school logo" title="Click to upload the school logo">
+          <img id="logoImg" src="images/school-logo.png" alt="School logo">
+        </button>
+        <input type="file" id="logoFile" accept="image/*" hidden>
+        <div class="brand">
+          <div class="trust" contenteditable data-key="trust">CUITA EDUCATIONAL TRUST</div>
+          <div class="school" contenteditable data-key="school">CUITA SCHOOL</div>
+          <div class="org" contenteditable data-key="org">PRE-PRIMARY / LOWER PRIMARY SCHOOL</div>
+          <div class="address" contenteditable data-key="address">Address to be updated</div>
+          <div class="address" contenteditable data-key="phone">MOB : 9110258028</div>
+        </div>
+      </header>
+
+      <div class="meta">
+        <span contenteditable data-key="lblDate">Date :</span><span class="fill" contenteditable data-field="date" id="date"></span>
+        <span contenteditable data-key="lblSats">SATS No. :</span><span class="fill" contenteditable data-field="sats" id="sats"></span>
+      </div>
+
+      <h1 class="title"><span contenteditable data-key="title">STUDY CERTIFICATE</span></h1>
+
+      <div class="rows">
+        <div class="row"><span contenteditable data-key="r0">This is to Certify that Sri/Smt./Kum.</span><span class="fill red" contenteditable data-field="name" style="min-width: 40mm"></span></div>
+        <div class="row"><span contenteditable data-key="r1a">S/o./D/o.</span><span class="fill" contenteditable data-field="father" style="min-width: 40mm"></span><span contenteditable data-key="r1b">has</span></div>
+        <div class="row"><span contenteditable data-key="r2a">studied from</span><span class="fill" contenteditable data-field="fromStd" style="min-width: 22mm"></span><span contenteditable data-key="r2b">standard to</span><span class="fill" contenteditable data-field="toStd" style="min-width: 22mm"></span><span contenteditable data-key="r2c">standard</span></div>
+        <div class="row"><span contenteditable data-key="r3a">in our school in</span><span class="fill" contenteditable data-field="medium" id="medium" style="min-width: 28mm">English</span><span contenteditable data-key="r3b">Medium and passed</span><span class="fill" contenteditable data-field="passedStd" style="min-width: 22mm"></span><span contenteditable data-key="r3c">Standard during</span></div>
+        <div class="row"><span class="fill" contenteditable data-field="yearFrom" style="min-width: 22mm"></span><span contenteditable data-key="r4a">to</span><span class="fill" contenteditable data-field="yearTo" style="min-width: 22mm"></span><span contenteditable data-key="r4b">academic years. He/She belongs to</span></div>
+        <div class="row"><span class="fill" contenteditable data-field="caste" style="min-width: 24mm"></span><span contenteditable data-key="r5">Caste and the Mother Tongue of the candidate is</span><span class="fill" contenteditable data-field="tongue" style="min-width: 24mm; flex-grow: 1.6"></span></div>
+        <div class="row"><span contenteditable data-key="r6a">and Date of Birth is</span><span class="fill" contenteditable data-field="dob" style="min-width: 28mm"></span><span contenteditable data-key="r6b">and Place of Birth is</span><span class="fill" contenteditable data-field="pob" style="min-width: 28mm; flex-grow: 2.2"></span></div>
+        <div class="row"><span contenteditable data-key="r7">as per the Admission Register of the school.</span></div>
+      </div>
+
+      <p class="closing" contenteditable data-key="closing">The above details are true and correct to the best of my knowledge.</p>
+
+      <section class="signature">
+        <div class="seal"><span contenteditable data-key="seal">School<br>Seal</span></div>
+        <div class="sign-block">
+          <div class="space"></div>
+          <div contenteditable data-key="signLabel">Signature of<br>Head Master</div>
+          <div class="name-line"><span contenteditable data-key="nameLabel">(Name in Block letters.</span><span class="fill" contenteditable data-field="headName"></span><span>)</span></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+  const STORAGE_KEY = 'studyCertificateTemplate.v3';
+  const LOGO_MAX_PX = 320;
+  const MEDIUM_DEFAULT = 'English';
+
+  const $ = id => document.getElementById(id);
+  const fields = [...document.querySelectorAll('[data-field]')];
+
+  /* ---------- Print setup ---------- */
+  const pageStyle = document.createElement('style');
+  pageStyle.textContent = '@page { size: A4 portrait; margin: 0; }';
+  document.head.appendChild(pageStyle);
+
+  function todayText() {
+    const d = new Date();
+    return String(d.getDate()).padStart(2, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + d.getFullYear();
+  }
+
+  /* ---------- Saved template (school details, wording, logo, medium) ---------- */
+  function loadSaved() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  let saved = loadSaved();
+  let customLogo = saved.logo || null;
+
+  function save() {
+    saved = {
+      texts: Object.fromEntries([...document.querySelectorAll('[data-key]')].map(el => [el.dataset.key, el.innerHTML])),
+      medium: $('medium').textContent.trim(),
+      logo: customLogo
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    } catch (e) {
+      setStatus('Could not save changes in this browser. They will be lost on refresh.', true);
+    }
+  }
+
+  function setStatus(message, isError) {
+    $('status').textContent = message;
+    $('status').classList.toggle('error', !!isError);
+  }
+
+  function makeEditable(el, onChange) {
+    el.addEventListener('input', onChange);
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+    });
+    el.addEventListener('paste', e => {
+      e.preventDefault();
+      const text = (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' ');
+      document.execCommand('insertText', false, text);
+    });
+  }
+
+  /* ---------- Logo ---------- */
+  // Shrinks the upload so it stays light, then hands back a data URL.
+  function readImage(file, maxPx, onDone) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxPx / Math.max(img.naturalWidth || maxPx, img.naturalHeight || maxPx));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round((img.naturalWidth || maxPx) * scale));
+      canvas.height = Math.max(1, Math.round((img.naturalHeight || maxPx) * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      onDone(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setStatus('That file could not be read as an image.', true);
+    };
+    img.src = url;
+  }
+
+  function setLogo(src) {
+    $('logoImg').src = src;
+    $('watermark').src = src;
+  }
+
+  /* ---------- Certificate actions ---------- */
+  function newCertificate() {
+    const hasEntries = fields.some(f => f.id !== 'date' && f.id !== 'medium' && f.textContent.trim());
+    if (hasEntries && !confirm('Clear this certificate and start a new one? Print it first if you need a copy.')) return;
+    fields.forEach(f => { f.textContent = f.id === 'medium' ? ($('medium').textContent.trim() || MEDIUM_DEFAULT) : ''; });
+    $('date').textContent = todayText();
+    setStatus('Started a new certificate.');
+  }
+
+  /* ---------- Wire up ---------- */
+  document.querySelectorAll('[data-key]').forEach(el => {
+    if (saved.texts && typeof saved.texts[el.dataset.key] === 'string') el.innerHTML = saved.texts[el.dataset.key];
+    makeEditable(el, save);
+  });
+  if (saved.medium) $('medium').textContent = saved.medium;
+  fields.forEach(f => makeEditable(f, f.id === 'medium' ? save : () => {}));
+  if (customLogo) setLogo(customLogo);
+  $('date').textContent = todayText();
+
+  $('printBtn').addEventListener('click', () => window.print());
+  $('newBtn').addEventListener('click', newCertificate);
+  $('logoBtn').addEventListener('click', () => $('logoFile').click());
+  $('logoFile').addEventListener('change', e => {
+    if (e.target.files[0]) {
+      readImage(e.target.files[0], LOGO_MAX_PX, src => {
+        customLogo = src;
+        setLogo(src);
+        setStatus('Logo updated.');
+        save();
+      });
+    }
+    e.target.value = '';
+  });
+</script>
+</body>
+</html>

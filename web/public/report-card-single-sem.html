@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report Card (One Semester)</title>
+<style>
+  :root {
+    --navy: #1f3a5f;
+    --accent: #c0392b;
+    --olive: #8fa35c;
+    --olive-dark: #4f6b2f;
+    --olive-tint: #dfe6c8;
+    --maroon: #7c2d4e;
+    --maroon-tint: #f3dfe6;
+    --orange: #c8682c;
+    --orange-tint: #fbe7d6;
+    --ink: #1b1f27;
+    --edit: #fff6d6;
+    --serif: Cambria, Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #e6e8ec; color: var(--ink); font-family: var(--serif); }
+
+  /* Toolbar (screen only) */
+  .toolbar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px 16px; background: #fff; border-bottom: 1px solid #cfd3da;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  .toolbar button {
+    font: inherit; font-size: 14px; padding: 8px 14px; cursor: pointer;
+    border: 1px solid var(--navy); border-radius: 6px; background: #fff; color: var(--navy);
+  }
+  .toolbar button.primary { background: var(--navy); color: #fff; }
+  .toolbar button:disabled { opacity: .45; cursor: not-allowed; }
+  .status { font-size: 13px; color: #555; margin-left: auto; }
+  .status.error { color: var(--accent); }
+
+  .stage { padding: 20px 16px; overflow-x: auto; }
+
+  /* The report card, sized in mm to match an A4 page */
+  .sheet {
+    width: 210mm; height: 296mm; margin: 0 auto; padding: 6mm;
+    background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.2);
+    font-size: 10.5pt;
+  }
+  .frame {
+    height: 100%; padding: 4mm 5mm 3mm;
+    border: 1.5pt solid var(--navy);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  [contenteditable] { outline: none; border-radius: 2px; }
+  [contenteditable]:hover { background: var(--edit); color: var(--ink); }
+  [contenteditable]:focus { background: var(--edit); color: var(--ink); box-shadow: 0 0 0 1px #d9b84a; }
+  input { font: inherit; color: inherit; border: 0; background: transparent; outline: none; min-width: 0; width: 100%; }
+  input:hover, input:focus { background: var(--edit); }
+
+  /* Letterhead */
+  .header { display: flex; gap: 4mm; align-items: center; }
+  .logo { flex: none; width: 26mm; height: 26mm; padding: 0; border: 0; background: none; cursor: pointer; }
+  .logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .brand { flex: 1; min-width: 0; line-height: 1.2; text-align: center; padding-right: 30mm; }
+  .recognised { font-size: 9pt; font-weight: 700; color: var(--orange); }
+  .school { font-size: 20pt; font-weight: 700; color: var(--navy); }
+  .sub { font-size: 13pt; font-weight: 700; color: var(--navy); }
+  .contact { font-size: 9pt; margin-top: .6mm; }
+
+  .title {
+    margin-top: 2.5mm; padding: 1.2mm 0; text-align: center;
+    background: var(--olive); border: 1px solid var(--olive-dark); border-bottom: 2px solid var(--orange);
+    font-size: 19pt; font-weight: 700; color: #26331a;
+  }
+
+  /* Student details */
+  .student { display: flex; gap: 5mm; align-items: center; padding: 3mm 2mm 2.5mm; }
+  .fields { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.8mm 6mm; }
+  .field.wide { grid-column: 1 / -1; }
+  .field { display: flex; align-items: baseline; gap: 2mm; }
+  .field > span { flex: none; font-weight: 700; font-size: 9pt; }
+  .field input { border-bottom: 1px dotted #8a8f99; padding: 0 1mm; font-size: 10pt; font-weight: 700; }
+  .field input.red { color: var(--accent); }
+  .photo {
+    flex: none; width: 29mm; height: 35mm; padding: 0; cursor: pointer;
+    border: 1px dashed #55607a; background: none; color: #55607a;
+    font: inherit; font-size: 8.5pt; overflow: hidden;
+  }
+  .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .photo img[hidden] { display: none; }
+  .photo.filled { border: 2px solid var(--ink); }
+
+  /* Marks table */
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  .marks th, .marks td { border: 1px solid var(--olive-dark); text-align: center; padding: 0; }
+  .marks { font-size: 10pt; }
+  .marks .band { background: var(--olive-dark); color: #fff; font-weight: 700; font-size: 10.5pt; padding: .6mm 0; }
+  .marks .exam { background: var(--olive-tint); font-weight: 700; font-size: 10.5pt; padding: .5mm 0; }
+  .marks .note { font-size: 8pt; font-weight: 700; line-height: 1.15; padding: .7mm .5mm; }
+  .marks .note input { display: inline-block; width: 7mm; text-align: center; font-weight: 700; border-bottom: 1px dotted #8a8f99; }
+  .marks .col { background: var(--olive-tint); font-size: 8.5pt; font-weight: 700; line-height: 1.1; padding: .5mm 0; }
+  .marks .subjects-head { background: var(--olive-tint); font-weight: 700; font-size: 10.5pt; vertical-align: top; }
+  .marks tbody td { height: 6mm; }
+  .marks .subject { background: var(--olive-tint); text-align: left; font-weight: 700; padding: 0 1.5mm; position: relative; white-space: nowrap; overflow: hidden; }
+  .marks .subject .remove {
+    position: absolute; right: .8mm; top: 50%; transform: translateY(-50%);
+    width: 4mm; height: 4mm; padding: 0; line-height: 1; font-size: 9pt;
+    border: 0; border-radius: 50%; background: #fff; color: #777; cursor: pointer;
+  }
+  .marks .subject .remove:hover { background: var(--accent); color: #fff; }
+  .marks input { height: 100%; text-align: center; font-weight: 700; }
+  .marks input.over { color: var(--accent); background: #fde8e6; }
+  .marks tfoot th { background: var(--olive-tint); text-align: right; padding: 0 2mm; font-weight: 700; height: 6.5mm; }
+  .marks tfoot td { font-weight: 700; }
+  .attendance td { background: var(--olive-tint); text-align: left !important; padding: 0 2mm !important; height: 6.5mm; }
+  .attendance .pair { display: flex; align-items: baseline; gap: 1.5mm; }
+  .attendance .pair > span { flex: none; font-weight: 700; }
+  .attendance input { color: var(--accent); text-align: left; }
+
+  /* Part B, grade scales and head master */
+  /* Everything below the header stretches, so the card fills the page with no blank gaps */
+  .marks-wrap { flex: 1 1 auto; min-height: 0; }
+  .marks-wrap .marks { height: 100%; }
+  .bottom { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 50mm 44mm; gap: 3mm; margin-top: 3mm; align-items: stretch; }
+  .stack { display: flex; flex-direction: column; gap: 3mm; min-width: 0; }
+  .stack .mini { flex: none; }
+  .mini { font-size: 8.5pt; }
+  .mini th, .mini td { padding: .7mm .5mm; text-align: center; height: 5.5mm; }
+  .part-b th, .part-b td { border: 1px solid var(--maroon); }
+  .part-b .band { background: var(--maroon); color: #fff; font-weight: 700; }
+  .part-b thead tr + tr th, .part-b tbody td:first-child { background: var(--maroon-tint); }
+  .part-b thead tr + tr th { font-weight: 700; }
+  .part-b tbody td:first-child { text-align: left; padding-left: 1.5mm; font-weight: 600; }
+  .part-b input { text-align: center; font-weight: 700; }
+  .scale th, .scale td { border: 1px solid var(--orange); }
+  .scale .band { background: var(--orange); color: #fff; font-weight: 700; }
+  .scale thead tr + tr th { background: var(--orange-tint); font-weight: 700; }
+  .scale tbody td { font-weight: 600; }
+  .sign { margin-top: auto; text-align: center; font-size: 7pt; line-height: 1.25; }
+  .sign .line { height: 11mm; border-bottom: 1px solid var(--ink); margin: 0 3mm 1mm; }
+  .sign div { font-weight: 600; }
+
+  /* School building photo: a large block on the left, as tall as the grade tables and signature together */
+  .building {
+    position: relative; order: -1; align-self: stretch; min-height: 14mm; padding: 0; cursor: pointer;
+    border: 0; background: none; color: #55607a;
+    font: inherit; font-size: 9pt; overflow: hidden;
+  }
+  /* The photo's soft edges are baked into the picture when it is added (see bakeSoftEdges), so a printed PDF holds one plain image */
+  .building img {
+    position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; opacity: 1;
+  }
+  .building img[hidden] { display: none; }
+
+  :root { --logo-url: url("images/school-logo.png"); }
+  /* With no photo yet, the faint school logo fills the space (and stays on the printout) */
+  .building.empty {
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: 0 2mm 1.5mm; border: 0; font-size: 8pt; text-align: center;
+  }
+  .building.empty::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: var(--logo-url) center / contain no-repeat; opacity: .22; transform: scale(1.12);
+  }
+  .building.empty span { position: relative; }
+
+  .quote { margin-top: 2mm; text-align: center; font-size: 11pt; font-weight: 700; }
+
+  @media print {
+    body { background: #fff; }
+    .toolbar, .remove { display: none !important; }
+    .stage { padding: 0; overflow: visible; }
+    .sheet { margin: 0; box-shadow: none; break-inside: avoid; }
+    [contenteditable], input { background: none !important; box-shadow: none !important; }
+    .band [contenteditable] { color: #fff !important; }
+    .marks input.over { color: inherit; }
+    .logo, .photo, .building { cursor: default; }
+    #buildingHint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button type="button" class="primary" id="printBtn">Print / Save as PDF</button>
+  <button type="button" id="newBtn">New Report Card</button>
+  <button type="button" id="addBtn">+ Add Subject</button>
+  <span class="status" id="status" role="status">Click any text to edit it. Click the logo or photo box to upload an image.</span>
+</div>
+
+<div class="stage">
+  <main class="sheet">
+    <div class="frame">
+      <header class="header">
+        <button type="button" class="logo" id="logoBtn" aria-label="Upload school logo" title="Click to upload the school logo">
+          <img id="logoImg" src="images/school-logo.png" alt="School logo">
+        </button>
+        <input type="file" id="logoFile" accept="image/*" hidden>
+        <div class="brand">
+          <div class="recognised" contenteditable data-key="recognised">Recognised by Govt. of Karnataka</div>
+          <div class="school" contenteditable data-key="school">CUITA SCHOOL</div>
+          <div class="sub" contenteditable data-key="sub">LOWER PRIMARY SCHOOL</div>
+          <div class="contact" contenteditable data-key="contact">Address to be updated &nbsp; Pho: 9110258028</div>
+        </div>
+      </header>
+
+      <div class="title"><span contenteditable data-key="title">REPORT CARD-2026-27</span></div>
+
+      <section class="student">
+        <div class="fields">
+          <div class="field wide"><span contenteditable data-key="lblStudent">STUDENT NAME:</span><input class="red" id="student" aria-label="Student name"></div>
+          <div class="field"><span contenteditable data-key="lblFather">FATHER NAME:</span><input id="father" aria-label="Father name"></div>
+          <div class="field"><span contenteditable data-key="lblMother">MOTHER NAME:</span><input id="mother" aria-label="Mother name"></div>
+          <div class="field"><span contenteditable data-key="lblClass">CLASS/SECTION:</span><input id="className" aria-label="Class and section"></div>
+          <div class="field"><span contenteditable data-key="lblRoll">ROLL NO:</span><input class="red" id="rollNo" aria-label="Roll or admission number"></div>
+          <div class="field"><span contenteditable data-key="lblDob">DATE OF BIRTH:</span><input id="dob" aria-label="Date of birth" placeholder="dd-mm-yyyy" maxlength="10"></div>
+          <div class="field"><span contenteditable data-key="lblPhone">PHONE NO:</span><input id="phone" aria-label="Phone number" maxlength="10" inputmode="numeric"></div>
+          <div class="field wide"><span contenteditable data-key="lblAddress">ADDRESS:</span><input id="address" aria-label="Address"></div>
+        </div>
+        <button type="button" class="photo" id="photoBtn" aria-label="Upload student photo" title="Click to upload the student photo">
+          <span id="photoHint">Student Photo</span>
+          <img id="photoImg" alt="Student photo" hidden>
+        </button>
+        <input type="file" id="photoFile" accept="image/*" hidden>
+      </section>
+
+      <div class="marks-wrap">
+      <table class="marks">
+        <colgroup>
+          <col style="width: 29%"><col><col><col><col><col><col><col><col>
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="band"><span contenteditable data-key="lblArea">Scholastic Area</span></th>
+            <th class="band" colspan="6"><span contenteditable data-key="lblSemester">FIRST SEMESTER</span></th>
+            <th class="band" colspan="2"></th>
+          </tr>
+          <tr>
+            <th class="subjects-head" rowspan="3"><span contenteditable data-key="lblSubjects">SUBJECTS</span></th>
+            <th class="exam" colspan="2"><span contenteditable data-key="exam0">FA-1</span></th>
+            <th class="exam" colspan="2"><span contenteditable data-key="exam1">FA-2</span></th>
+            <th class="exam" colspan="2"><span contenteditable data-key="exam2">SA-1</span></th>
+            <th class="exam" colspan="2"><span contenteditable data-key="lblTotal">TOTAL</span></th>
+          </tr>
+          <tr>
+            <th class="note" colspan="2">Exam conducted for <input class="max" data-exam="0" aria-label="FA-1 maximum marks" value="15" maxlength="3"> marks</th>
+            <th class="note" colspan="2">Exam conducted for <input class="max" data-exam="1" aria-label="FA-2 maximum marks" value="15" maxlength="3"> marks</th>
+            <th class="note" colspan="2">Exam conducted for <input class="max" data-exam="2" aria-label="SA-1 maximum marks" value="40" maxlength="3"> marks</th>
+            <th class="note" colspan="2"><span contenteditable data-key="lblHundred">100%</span></th>
+          </tr>
+          <tr>
+            <th class="col">Marks scored</th><th class="col">Grade</th>
+            <th class="col">Marks scored</th><th class="col">Grade</th>
+            <th class="col">Marks scored</th><th class="col">Grade</th>
+            <th class="col">Marks</th><th class="col">Grade</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+        <tfoot>
+          <tr>
+            <th><span contenteditable data-key="lblRowTotal">TOTAL</span></th>
+            <td colspan="2"><input id="sum0" aria-label="FA-1 total"></td>
+            <td colspan="2"><input id="sum1" aria-label="FA-2 total"></td>
+            <td colspan="2"><input id="sum2" aria-label="SA-1 total"></td>
+            <td colspan="2"><input id="sum3" aria-label="Overall total"></td>
+          </tr>
+          <tr>
+            <th><span contenteditable data-key="lblPercent">PERCENTAGE</span></th>
+            <td colspan="2"><input id="pct0" aria-label="FA-1 percentage"></td>
+            <td colspan="2"><input id="pct1" aria-label="FA-2 percentage"></td>
+            <td colspan="2"><input id="pct2" aria-label="SA-1 percentage"></td>
+            <td colspan="2"><input id="pct3" aria-label="Overall percentage"></td>
+          </tr>
+          <tr>
+            <th><span contenteditable data-key="lblGrade">GRADE</span></th>
+            <td colspan="2"><input id="grd0" aria-label="FA-1 grade"></td>
+            <td colspan="2"><input id="grd1" aria-label="FA-2 grade"></td>
+            <td colspan="2"><input id="grd2" aria-label="SA-1 grade"></td>
+            <td colspan="2"><input id="grd3" aria-label="Overall grade"></td>
+          </tr>
+          <tr class="attendance">
+            <td><span contenteditable data-key="lblAttendance" style="font-weight:700">ATTENDANCE %</span></td>
+            <td colspan="8"><div class="pair"><input id="attendance" aria-label="Attendance percentage" maxlength="5" inputmode="decimal" style="flex: none; width: 18mm;"><span>%</span></div></td>
+          </tr>
+        </tfoot>
+      </table>
+      </div>
+
+      <section class="bottom">
+        <div class="stack">
+          <table class="mini part-b">
+          <colgroup><col><col style="width: 13mm"></colgroup>
+          <thead>
+            <tr><th class="band" colspan="2"><span contenteditable data-key="lblPartB">PART-B</span></th></tr>
+            <tr><th><span contenteditable data-key="lblPartBSubject">SUBJECT</span></th><th><span contenteditable data-key="lblPartBGrade">GRADE</span></th></tr>
+          </thead>
+          <tbody>
+            <tr><td contenteditable data-key="partB0">Physical Education</td><td><input class="part-b-grade" aria-label="Physical Education grade" maxlength="3"></td></tr>
+            <tr><td contenteditable data-key="partB1">Cursive hand Writing</td><td><input class="part-b-grade" aria-label="Cursive hand writing grade" maxlength="3"></td></tr>
+            <tr><td contenteditable data-key="partB2">Student Involvement</td><td><input class="part-b-grade" aria-label="Student involvement grade" maxlength="3"></td></tr>
+          </tbody>
+        </table>
+          <table class="mini scale" id="scalePercent">
+          <thead>
+            <tr><th class="band" colspan="2"><span contenteditable data-key="lblScale1">Scholastic Grades</span></th></tr>
+            <tr><th><span contenteditable data-key="lblScale1Range">Marks range</span></th><th><span contenteditable data-key="lblScale1Grade">Grade</span></th></tr>
+          </thead>
+          <tbody>
+            <tr><td contenteditable data-key="p0r">90-100</td><td contenteditable data-key="p0g">A+</td></tr>
+            <tr><td contenteditable data-key="p1r">70-89</td><td contenteditable data-key="p1g">A</td></tr>
+            <tr><td contenteditable data-key="p2r">50-69</td><td contenteditable data-key="p2g">B+</td></tr>
+            <tr><td contenteditable data-key="p3r">30-49</td><td contenteditable data-key="p3g">B</td></tr>
+            <tr><td contenteditable data-key="p4r">0-29</td><td contenteditable data-key="p4g">C</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="stack">
+          <table class="mini scale" id="scaleFifteen">
+          <thead>
+            <tr><th class="band" colspan="2"><span contenteditable data-key="lblScale2">Scholastic Grades</span></th></tr>
+            <tr><th><span contenteditable data-key="lblScale2Range">Marks range</span></th><th><span contenteditable data-key="lblScale2Grade">Grade</span></th></tr>
+          </thead>
+          <tbody>
+            <tr><td contenteditable data-key="f0r">23-25</td><td contenteditable data-key="f0g">A+</td></tr>
+            <tr><td contenteditable data-key="f1r">20-22</td><td contenteditable data-key="f1g">A</td></tr>
+            <tr><td contenteditable data-key="f2r">17-19</td><td contenteditable data-key="f2g">B+</td></tr>
+            <tr><td contenteditable data-key="f3r">14-16</td><td contenteditable data-key="f3g">B</td></tr>
+            <tr><td contenteditable data-key="f4r">11-13</td><td contenteditable data-key="f4g">C+</td></tr>
+            <tr><td contenteditable data-key="f5r">0-10</td><td contenteditable data-key="f5g">C</td></tr>
+          </tbody>
+        </table>
+          <div class="sign">
+          <div class="line"></div>
+          <div contenteditable data-key="sign0">HEAD MASTER</div>
+          <div contenteditable data-key="sign1">CUITA SCHOOL</div>
+          <div contenteditable data-key="sign2">TOWN - 000000</div>
+          <div contenteditable data-key="sign3">Taluk Tq. District Dist.</div>
+        </div>
+        </div>
+        <button type="button" class="building empty" id="buildingBtn" aria-label="Upload school building photo" title="Click to upload a photo of the school building">
+          <span id="buildingHint">Click to add the school building photo</span>
+          <img id="buildingImg" alt="School building" hidden>
+        </button>
+        <input type="file" id="buildingFile" accept="image/*" hidden>
+      </section>
+
+      <div class="quote" contenteditable data-key="quote">&ldquo;Believe In Yourself and All That You Are Congratulations and Best Wishes!&rdquo;</div>
+    </div>
+  </main>
+</div>
+
+<script>
+  const STORAGE_KEY = 'reportCardSingleSemTemplate.v1';
+  const MAX_SUBJECTS = 10;
+  const EXAMS = 3;
+  const FIFTEEN_MARK_PAPER = 15;
+  const LOGO_MAX_PX = 320;
+  const PHOTO_MAX_PX = 480;
+  const BUILDING_MAX_PX = 1100;
+  const DEFAULT_SUBJECTS = ['English (FI)', 'E. Grammar', 'Kannada (SI)', 'Hindi', 'Maths', 'Science', 'Social Science', 'G K'];
+  const SAVED_FIELDS = [];
+  const ENTRY_FIELDS = ['student', 'father', 'mother', 'className', 'rollNo', 'dob', 'phone', 'address', 'attendance',
+    'sum0', 'sum1', 'sum2', 'sum3', 'pct0', 'pct1', 'pct2', 'pct3', 'grd0', 'grd1', 'grd2', 'grd3'];
+
+  const $ = id => document.getElementById(id);
+  const rowsEl = $('rows');
+
+  /* ---------- Print setup ---------- */
+  const pageStyle = document.createElement('style');
+  pageStyle.textContent = '@page { size: A4 portrait; margin: 0; }';
+  document.head.appendChild(pageStyle);
+
+  /* ---------- Grades, read from the scale tables on the page so edits there take effect ---------- */
+  function scaleOf(tableId) {
+    return [...$(tableId).querySelectorAll('tbody tr')].map(tr => {
+      const m = tr.children[0].textContent.match(/(\d+)\s*-\s*(\d+)/);
+      return m ? { min: Number(m[1]), grade: tr.children[1].textContent.trim() } : null;
+    }).filter(Boolean).sort((a, b) => b.min - a.min);
+  }
+
+  function gradeFor(value, tableId) {
+    const band = scaleOf(tableId).find(b => value >= b.min);
+    return band ? band.grade : '';
+  }
+
+  // 15-mark papers use their own scale; everything else is graded on its percentage.
+  function gradeForMarks(marks, max) {
+    if (max === FIFTEEN_MARK_PAPER) return gradeFor(marks, 'scaleFifteen');
+    return max > 0 ? gradeFor(marks / max * 100, 'scalePercent') : '';
+  }
+
+  /* ---------- Marks helpers ---------- */
+  const maxOf = exam => Number(document.querySelector(`.max[data-exam="${exam}"]`).value) || 0;
+
+  // Digits plus one decimal, or AB for absent (counted as 0).
+  function cleanMark(value) {
+    const v = value.toUpperCase().trim();
+    if (/^A?B?$/.test(v) && v) return v;
+    const stripped = v.replace(/[^0-9.]/g, '');
+    const dot = stripped.indexOf('.');
+    return dot === -1 ? stripped : stripped.slice(0, dot + 1) + stripped.slice(dot + 1).replace(/\./g, '').slice(0, 1);
+  }
+  const markValue = value => parseFloat(value) || 0;
+  const trimNumber = n => String(Math.round(n * 10) / 10);
+  const percentText = (scored, max) => (Math.round(scored / max * 10000) / 100) + '%';
+
+  /* ---------- Calculations ---------- */
+  function recalcRow(row) {
+    const cells = [...row.querySelectorAll('.mark')];
+    let rowTotal = 0, hasAny = false;
+    cells.forEach((cell, exam) => {
+      const max = maxOf(exam);
+      const grade = row.querySelector(`.grade[data-exam="${exam}"]`);
+      if (!cell.value) { grade.value = ''; cell.classList.remove('over'); return; }
+      hasAny = true;
+      const marks = markValue(cell.value);
+      rowTotal += marks;
+      grade.value = gradeForMarks(marks, max);
+      cell.classList.toggle('over', marks > max);
+    });
+    row.querySelector('.row-total').value = hasAny ? trimNumber(rowTotal) : '';
+    // The school grades the row total from the raw marks on the percentage scale, as on its printed card.
+    row.querySelector('.row-grade').value = hasAny ? gradeFor(rowTotal, 'scalePercent') : '';
+  }
+
+  function recalcSummary() {
+    const rows = [...rowsEl.children];
+    let allScored = 0, allMax = 0, allAny = false;
+    for (let exam = 0; exam < EXAMS; exam++) {
+      const max = maxOf(exam) * rows.length;
+      const values = rows.map(r => r.querySelectorAll('.mark')[exam].value).filter(Boolean);
+      const scored = values.reduce((sum, v) => sum + markValue(v), 0);
+      allMax += max;
+      allScored += scored;
+      if (values.length) allAny = true;
+      writeSummary(exam, values.length > 0, scored, max);
+    }
+    writeSummary(EXAMS, allAny, allScored, allMax);
+  }
+
+  function writeSummary(col, hasValues, scored, max) {
+    const show = hasValues && max > 0;
+    $('sum' + col).value = show ? trimNumber(scored) + '/' + max : '';
+    $('pct' + col).value = show ? percentText(scored, max) : '';
+    $('grd' + col).value = show ? gradeFor(scored / max * 100, 'scalePercent') : '';
+  }
+
+  function recalcAll() {
+    [...rowsEl.children].forEach(recalcRow);
+    recalcSummary();
+  }
+
+  /* ---------- Saved template (school details, labels, subjects, logo) ---------- */
+  function loadSaved() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  let saved = loadSaved();
+  let customLogo = saved.logo || null;
+  let customBuilding = saved.building || null;
+
+  function save() {
+    saved = {
+      texts: Object.fromEntries([...document.querySelectorAll('[data-key]')].map(el => [el.dataset.key, el.textContent])),
+      subjects: [...rowsEl.querySelectorAll('.subject-name')].map(el => el.textContent),
+      maxMarks: [...document.querySelectorAll('.max')].map(el => el.value),
+      fields: Object.fromEntries(SAVED_FIELDS.map(id => [id, $(id).value])),
+      logo: customLogo,
+      building: customBuilding
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    } catch (e) {
+      setStatus('Could not save changes in this browser. They will be lost on refresh.', true);
+    }
+  }
+
+  function setStatus(message, isError) {
+    $('status').textContent = message;
+    $('status').classList.toggle('error', !!isError);
+  }
+
+  function makeEditable(el) {
+    el.addEventListener('input', save);
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+    });
+    el.addEventListener('paste', e => {
+      e.preventDefault();
+      const text = (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' ');
+      document.execCommand('insertText', false, text);
+    });
+  }
+
+  /* ---------- Subject rows ---------- */
+  function makeCell(className, exam, label) {
+    const td = document.createElement('td');
+    const input = document.createElement('input');
+    input.className = className;
+    input.maxLength = 5;
+    input.setAttribute('aria-label', label);
+    if (exam !== null) input.dataset.exam = exam;
+    td.appendChild(input);
+    return td;
+  }
+
+  function addRow(subject) {
+    const tr = document.createElement('tr');
+
+    const nameCell = document.createElement('td');
+    nameCell.className = 'subject';
+    const name = document.createElement('span');
+    name.className = 'subject-name';
+    name.contentEditable = 'true';
+    name.textContent = subject;
+    makeEditable(name);
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove';
+    remove.textContent = '×';
+    remove.title = 'Remove this subject';
+    remove.setAttribute('aria-label', 'Remove this subject');
+    remove.addEventListener('click', () => {
+      tr.remove();
+      updateAddButton();
+      recalcSummary();
+      save();
+    });
+
+    nameCell.append(name, remove);
+    tr.appendChild(nameCell);
+    for (let exam = 0; exam < EXAMS; exam++) {
+      tr.appendChild(makeCell('mark', exam, 'Marks scored'));
+      tr.appendChild(makeCell('grade', exam, 'Grade'));
+    }
+    tr.appendChild(makeCell('row-total', null, 'Total marks'));
+    tr.appendChild(makeCell('row-grade', null, 'Total grade'));
+    rowsEl.appendChild(tr);
+    updateAddButton();
+    return name;
+  }
+
+  function updateAddButton() {
+    $('addBtn').disabled = rowsEl.children.length >= MAX_SUBJECTS;
+  }
+
+  /* ---------- Images ---------- */
+  // Shrinks an upload to maxPx so it stays light, then hands back a data URL.
+  function readImage(file, maxPx, onDone, type = 'image/png') {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxPx / Math.max(img.naturalWidth || maxPx, img.naturalHeight || maxPx));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round((img.naturalWidth || maxPx) * scale));
+      canvas.height = Math.max(1, Math.round((img.naturalHeight || maxPx) * scale));
+      const ctx = canvas.getContext('2d');
+      if (type === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      onDone(canvas.toDataURL(type, 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setStatus('That file could not be read as an image.', true);
+    };
+    img.src = url;
+  }
+
+  function setPhoto(src) {
+    $('photoImg').src = src || '';
+    $('photoImg').hidden = !src;
+    $('photoHint').hidden = !!src;
+    $('photoBtn').classList.toggle('filled', !!src);
+  }
+
+  function syncLogoVar(src) {
+    document.documentElement.style.setProperty('--logo-url', 'url("' + src + '")');
+  }
+
+  // Draws the photo to fill a box of the given shape (like object-fit: cover), then fades its edges into white.
+  // The result is one flat, opaque JPEG: no CSS masks, so every PDF viewer shows it the same way.
+  function bakeSoftEdges(src, aspect, done) {
+    const img = new Image();
+    img.onload = () => {
+      const W = BUILDING_MAX_PX, H = Math.max(1, Math.round(W / aspect));
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, W, H);
+      const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+      const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
+      ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      const fade = (x0, y0, x1, y1, rx, ry, rw, rh) => {
+        const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(rx, ry, rw, rh);
+      };
+      const fx = W * 0.06, fy = H * 0.09;
+      fade(0, 0, fx, 0, 0, 0, fx, H);
+      fade(W, 0, W - fx, 0, W - fx, 0, fx, H);
+      fade(0, 0, 0, fy, 0, 0, W, fy);
+      fade(0, H, 0, H - fy, 0, H - fy, W, fy);
+      done(canvas.toDataURL('image/jpeg', 0.88));
+    };
+    img.src = src;
+  }
+
+  function setBuilding(src) {
+    $('buildingImg').src = src || '';
+    $('buildingImg').hidden = !src;
+    $('buildingHint').hidden = !!src;
+    $('buildingBtn').classList.toggle('filled', !!src);
+    $('buildingBtn').classList.toggle('empty', !src);
+  }
+
+  /* ---------- Report card actions ---------- */
+  function hasEntries() {
+    return ENTRY_FIELDS.slice(0, 9).some(id => $(id).value.trim())
+      || [...document.querySelectorAll('.mark, .part-b-grade')].some(i => i.value)
+      || !$('photoImg').hidden;
+  }
+
+  function newReportCard() {
+    if (hasEntries() && !confirm('Clear this report card and start a new one? Print it first if you need a copy.')) return;
+    ENTRY_FIELDS.forEach(id => { $(id).value = ''; });
+    rowsEl.querySelectorAll('input').forEach(i => { i.value = ''; i.classList.remove('over'); });
+    document.querySelectorAll('.part-b-grade').forEach(i => { i.value = ''; });
+    setPhoto(null);
+    setStatus('Started a new report card.');
+  }
+
+  /* ---------- Wire up ---------- */
+  document.querySelectorAll('[data-key]').forEach(el => {
+    if (saved.texts && typeof saved.texts[el.dataset.key] === 'string') el.textContent = saved.texts[el.dataset.key];
+    makeEditable(el);
+  });
+  (Array.isArray(saved.subjects) && saved.subjects.length ? saved.subjects : DEFAULT_SUBJECTS).forEach(addRow);
+  if (Array.isArray(saved.maxMarks)) {
+    document.querySelectorAll('.max').forEach((el, i) => { if (saved.maxMarks[i]) el.value = saved.maxMarks[i]; });
+  }
+  SAVED_FIELDS.forEach(id => {
+    if (saved.fields && typeof saved.fields[id] === 'string') $(id).value = saved.fields[id];
+    $(id).addEventListener('input', save);
+  });
+  if (customLogo) { $('logoImg').src = customLogo; syncLogoVar(customLogo); }
+  if (customBuilding) setBuilding(customBuilding);
+
+  rowsEl.addEventListener('input', e => {
+    const input = e.target;
+    if (!input.classList.contains('mark')) return;
+    input.value = cleanMark(input.value);
+    recalcRow(input.closest('tr'));
+    recalcSummary();
+  });
+
+  document.querySelectorAll('.max').forEach(el => {
+    el.addEventListener('input', () => {
+      el.value = el.value.replace(/\D/g, '');
+      recalcAll();
+      save();
+    });
+  });
+
+  // Editing a grade range or grade letter re-grades the whole card.
+  document.querySelectorAll('.scale tbody [contenteditable]').forEach(el => el.addEventListener('input', recalcAll));
+
+  // Phone: 10 digits. Date of birth: digits and - / . only. Attendance %: one decimal, never above 100.
+  $('phone').addEventListener('input', () => { $('phone').value = $('phone').value.replace(/\D/g, '').slice(0, 10); });
+  $('dob').addEventListener('input', () => { $('dob').value = $('dob').value.replace(/[^0-9\-\/.]/g, ''); });
+  $('attendance').addEventListener('input', () => {
+    let v = $('attendance').value.replace(/[^0-9.]/g, '');
+    const dot = v.indexOf('.');
+    if (dot !== -1) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '').slice(0, 1);
+    if (parseFloat(v) > 100) v = '100';
+    $('attendance').value = v;
+  });
+
+  $('printBtn').addEventListener('click', () => window.print());
+  $('newBtn').addEventListener('click', newReportCard);
+  $('addBtn').addEventListener('click', () => {
+    const name = addRow('New Subject');
+    name.focus();
+    document.getSelection().selectAllChildren(name);
+    recalcSummary();
+    save();
+  });
+  $('logoBtn').addEventListener('click', () => $('logoFile').click());
+  $('logoFile').addEventListener('change', e => {
+    if (e.target.files[0]) {
+      readImage(e.target.files[0], LOGO_MAX_PX, src => {
+        customLogo = src;
+        $('logoImg').src = src;
+        syncLogoVar(src);
+        setStatus('Logo updated.');
+        save();
+      });
+    }
+    e.target.value = '';
+  });
+  $('buildingBtn').addEventListener('click', () => $('buildingFile').click());
+  $('buildingFile').addEventListener('change', e => {
+    if (e.target.files[0]) {
+      readImage(e.target.files[0], BUILDING_MAX_PX, src => {
+        const box = $('buildingBtn').getBoundingClientRect();
+        bakeSoftEdges(src, box.width / box.height, baked => {
+          customBuilding = baked;
+          setBuilding(baked);
+          setStatus('School building photo updated.');
+          save();
+        });
+      }, 'image/jpeg');
+    }
+    e.target.value = '';
+  });
+  $('photoBtn').addEventListener('click', () => $('photoFile').click());
+  $('photoFile').addEventListener('change', e => {
+    if (e.target.files[0]) readImage(e.target.files[0], PHOTO_MAX_PX, setPhoto);
+    e.target.value = '';
+  });
+</script>
+</body>
+</html>

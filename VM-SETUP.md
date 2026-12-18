@@ -1,12 +1,14 @@
 # CUITA School: setting up the new Google Cloud server (VM)
 
+Day-to-day running (updates, logins, backups, troubleshooting): see **[DEPLOYMENT-GUIDE.md](DEPLOYMENT-GUIDE.md)**.
+
 A **new, separate** VM for CUITA School. It shares nothing with any other school's server: its own machine, IP, database, logins and domain.
 
 ## Names used on this server
 
 | Item | Value |
 |---|---|
-| VM | `cuita-school-server`, zone `asia-south1-a` (Mumbai), **e2-small**, Ubuntu 24.04 LTS x86/64, 20 GB disk |
+| VM | `cuita-demo-server`, zone `us-central1-f`, **e2-small**, Debian 13, 15 GB disk, static IP `34.45.239.162` (`cuita-ip`) |
 | Code folder | `/build/CUITA/app` (folders `web` and `mobile`) |
 | Database (live) | `/var/lib/cuita/school.db` |
 | Videos, voice notes, gallery | `/var/lib/cuita/media` |
@@ -23,11 +25,11 @@ A **new, separate** VM for CUITA School. It shares nothing with any other school
 
 1. https://console.cloud.google.com → choose or create a project and make sure **billing** is linked.
 2. **Compute Engine → VM instances → Create instance**:
-   - Name `cuita-school-server`, region **asia-south1 (Mumbai)**, zone `asia-south1-a`;
+   - Name `cuita-demo-server`, zone `us-central1-f` (for real school use in India, asia-south1 Mumbai is faster);
    - Machine **e2-small**;
-   - Boot disk: **Ubuntu 24.04 LTS, x86/64** (not arm64, not Minimal), Balanced, **20 GB**;
+   - Boot disk: **Debian 13** (or Ubuntu 24.04 LTS), x86/64 (not arm64), Balanced, 15–20 GB;
    - Tick **Allow HTTP traffic** and **Allow HTTPS traffic** → **Create**.
-3. **Static IP:** VPC network → IP addresses → the VM's address (Ephemeral) → ⋮ → **Promote to static IP**. Name it `cuita-ip`. Write the IP down; it's called `<IP>` below.
+3. **Static IP:** VM → Edit → Network interfaces → nic0 → External IPv4 address → **Reserve static external IP address** (`cuita-ip`), Done, Save. Or VPC network → IP addresses → **Reserve external** (Regional, the VM's region, attached to the VM). Ours: `34.45.239.162`; called `<IP>` below.
 4. **Firewall** (VPC network → Firewall):
    - keep `tcp:22`, `tcp:80` and `tcp:443`;
    - a rule allowing `tcp:0-65535` must have source `10.128.0.0/9` only;
@@ -36,7 +38,7 @@ A **new, separate** VM for CUITA School. It shares nothing with any other school
 ## 2. Server setup (one time): paste in the VM's browser SSH window
 
 ```bash
-# tools
+# tools (on Debian, nginx lives in /usr/sbin: check it with "sudo nginx -v")
 sudo apt update && sudo apt upgrade -y
 sudo apt install -y build-essential python3 git curl unzip sqlite3 nginx
 
@@ -95,6 +97,7 @@ rm ~/cuita-uploads.tar.gz ~/cuita-media.tar.gz
 ```bash
 cd /build/CUITA/app/web
 npm ci              # 5-10 minutes
+mkdir -p data       # the build opens a database here (the live one is /var/lib/cuita/school.db)
 npm run build       # must end with the route list, no red errors
 
 # super admin login: choose a strong password (use "node", not "npm run")
@@ -208,7 +211,7 @@ Later updates: push from the PC, then run `update-cuita` on the VM.
 1. At the domain seller: an **A record** for `@` (and `www`) pointing to `<IP>`. Wait until `nslookup yourdomain` shows the IP.
 2. On the VM:
    ```bash
-   sudo snap install --classic certbot && sudo ln -sf /snap/bin/certbot /usr/bin/certbot
+   sudo apt install -y certbot python3-certbot-nginx
    sudo sed -i 's/server_name _;/server_name yourdomain www.yourdomain;/' /etc/nginx/sites-available/cuita
    sudo nginx -t && sudo systemctl reload nginx
    sudo certbot --nginx -d yourdomain -d www.yourdomain --redirect -m cuita.vlmb@gmail.com --agree-tos -n

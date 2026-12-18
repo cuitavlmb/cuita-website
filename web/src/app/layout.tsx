@@ -6,7 +6,7 @@ import { AuthFetchGuard } from "@/components/AuthFetchGuard";
 
 export const metadata: Metadata = {
   title: SCHOOL.name,
-  description: `${SCHOOL.name}, ${SCHOOL.taluk} — ${SCHOOL.tagline}. Quality education from Pre-Nursery to Class 5.`,
+  description: `${SCHOOL.name} — ${SCHOOL.tagline}. Quality education from Pre-Nursery to Class 5.`,
   appleWebApp: { capable: true, title: SCHOOL.shortName.replace(/ School$/, ""), statusBarStyle: "default" },
 };
 

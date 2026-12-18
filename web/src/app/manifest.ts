@@ -4,9 +4,9 @@ import { SCHOOL } from "@/config/school.config";
 // Lets a phone or computer "Add to Home screen" / "Install app" with the school logo as the icon.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: SCHOOL.letterheadName.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()) + " School",
+    name: SCHOOL.shortName,
     short_name: SCHOOL.shortName.replace(/ School$/, ""),
-    description: `${SCHOOL.name}, ${SCHOOL.taluk}`,
+    description: `${SCHOOL.name} – ${SCHOOL.tagline}`,
     start_url: "/",
     scope: "/",
     display: "standalone",

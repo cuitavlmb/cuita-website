@@ -23,6 +23,7 @@ class PostCard extends StatelessWidget {
             : CachedNetworkImage(imageUrl: p.photos.first, fit: BoxFit.cover, memCacheWidth: 900, placeholder: (_, __) => Container(color: Colors.black12),
                 errorWidget: (_, __, ___) => Container(color: Colors.black12, child: const Icon(Icons.broken_image, size: 48))),
         if (p.video != null) const Positioned(right: 10, top: 10, child: CircleAvatar(backgroundColor: Colors.black54, child: Icon(Icons.play_arrow, color: Colors.white))),
+        if (p.voice != null) Positioned(right: p.video != null ? 60 : 10, top: 10, child: const CircleAvatar(backgroundColor: Colors.black54, child: Icon(Icons.mic, color: Colors.white))),
         if (p.photos.length > 1) Positioned(left: 10, top: 10, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(12)),
             child: Text('📷 ${p.photos.length}', style: const TextStyle(color: Colors.white)))),
         if (p.organic) Positioned(left: 10, bottom: 10, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Colors.green.shade700, borderRadius: BorderRadius.circular(12)),

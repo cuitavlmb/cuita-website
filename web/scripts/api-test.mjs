@@ -73,11 +73,13 @@ async function call(method, p, { token, json, cookie, form } = {}) {
 }
 const jpeg = () => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 7)]);
 const mp4 = () => Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypmp42"), Buffer.alloc(200, 1)]);
-async function upload(token, buf, name = "a.jpg") {
+async function upload(token, buf, name = "a.jpg", asAudio = false) {
   const fd = new FormData();
   fd.append("file", new Blob([buf]), name);
-  return call("POST", "/api/uploads", { token, form: fd });
+  return call("POST", "/api/uploads" + (asAudio ? "?as=audio" : ""), { token, form: fd });
 }
+// what Android's MediaRecorder writes for an AAC voice note: an MP4 container with brand "isom"
+const androidVoice = () => Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypisom"), Buffer.alloc(120, 3)]);
 
 async function waitUp() {
   for (let i = 0; i < 120; i++) { try { const r = await fetch(BASE + "/api/meta"); if (r.ok) return; } catch { } await new Promise(r => setTimeout(r, 500)); }
@@ -89,6 +91,8 @@ async function main() {
     console.log("Building…");
     execSync("npx next build --webpack", { cwd: root, env, stdio: "inherit" });
   }
+  // An old database: messages table from before location messages existed (the server must rebuild it).
+  execSync(`node -e "const D=require('better-sqlite3');const d=new D(process.argv[1]);d.exec(\\"CREATE TABLE messages (id INTEGER PRIMARY KEY, chat_id INTEGER NOT NULL, sender_id INTEGER NOT NULL, type TEXT NOT NULL CHECK (type IN ('text','image','audio')), text TEXT, upload_id INTEGER, read_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)\\")" "${path.join(dataDir, "farm.db")}"`, { cwd: root, stdio: "pipe" });
   execSync(`node scripts/make-admin.mjs admin admin-pass-123`, { cwd: root, env, stdio: "pipe" });
   const server = spawn("npx", ["next", "start", "-p", String(PORT)], { cwd: root, env, stdio: "pipe", shell: true });
   let log = ""; server.stdout.on("data", d => (log += d)); server.stderr.on("data", d => (log += d));
@@ -154,6 +158,11 @@ async function run() {
   check("cannot use someone else's upload", (await newPost(F2, [up.data.id])).status === 400);
   const p2 = await newPost(F2, [up2.data.id], { price: 15, quantity: 2, unit: "quintal", availableFrom: null });
   check("quintal price → per kg", p2.data.post?.pricePerKg === 0.15, p2.data);
+  const v1 = await upload(F1, androidVoice(), "d.m4a", true), v2 = await upload(F1, androidVoice(), "d2.m4a", true), ph2 = await upload(F1, jpeg());
+  const pv = await newPost(F1, [ph2.data.id, v1.data.id]);
+  check("post with a voice description", pv.status === 201 && pv.data.post.voice?.endsWith(".m4a"), pv.data);
+  check("two voice descriptions refused", (await newPost(F1, [ph2.data.id, v1.data.id, v2.data.id])).status === 400);
+  await call("DELETE", `/api/posts/${pv.data.post.id}`, { token: F1 });
   const up3 = await upload(F2, jpeg());
   const future = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
   const p3 = await newPost(F2, [up3.data.id], { availableFrom: future, price: 20 });
@@ -206,6 +215,15 @@ async function run() {
   const voice = await upload(B1, Buffer.concat([Buffer.from([0, 0, 0, 0x1c]), Buffer.from("ftypM4A "), Buffer.alloc(100, 2)]), "v.m4a");
   check("voice note upload", voice.data.kind === "audio", voice.data);
   check("send voice note", (await call("POST", `/api/chats/${ch.data.chatId}/messages`, { token: B1, json: { type: "audio", uploadId: voice.data.id } })).status === 201);
+  check("Android voice note without hint looks like video", (await upload(B1, androidVoice(), "r.m4a")).data.kind === "video");
+  const av = await upload(B1, androidVoice(), "r.m4a", true);
+  check("Android voice note with ?as=audio is audio", av.data.kind === "audio" && av.data.url.endsWith(".m4a"), av.data);
+  check("send Android voice note", (await call("POST", `/api/chats/${ch.data.chatId}/messages`, { token: B1, json: { type: "audio", uploadId: av.data.id } })).status === 201);
+  const loc = await call("POST", `/api/chats/${ch.data.chatId}/messages`, { token: F1, json: { type: "location", lat: 12.3051, lng: 76.6551, text: "Hunsur Road, Mysuru, Karnataka 570017" } });
+  check("share location (old messages table was rebuilt)", loc.status === 201 && loc.data.message.lat === 12.3051 && loc.data.message.text.includes("570017"), loc.data);
+  check("location outside India refused", (await call("POST", `/api/chats/${ch.data.chatId}/messages`, { token: F1, json: { type: "location", lat: 51.5, lng: -0.1 } })).status === 400);
+  const all = await call("GET", `/api/chats/${ch.data.chatId}/messages`, { token: B1 });
+  check("location message returned with lat/lng", all.data.messages.some(m => m.type === "location" && m.lng === 76.6551));
   check("other buyer cannot read chat 404", (await call("GET", `/api/chats/${ch.data.chatId}/messages`, { token: B2 })).status === 404);
   check("farmer can call buyer from chat", (await call("POST", `/api/chats/${ch.data.chatId}/call`, { token: F1 })).data.phone === "9876500003");
 

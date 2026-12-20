@@ -34,6 +34,7 @@ function shape(r: any, media: { id: number; kind: string; url: string }[]) {
     farmer: { id: r.farmer_id, name: r.farmer_name, village: r.farmer_village, district: r.farmer_district, verified: !!r.farmer_verified, since: r.farmer_since },
     photos: media.filter(x => x.kind === "image").map(x => x.url),
     video: media.find(x => x.kind === "video")?.url ?? null,
+    voice: media.find(x => x.kind === "audio")?.url ?? null,      // farmer's voice description (any language)
     media,
   };
 }
@@ -106,11 +107,12 @@ export function postFields(b: Record<string, any>, farmer: User, creating: boole
   }
   let media: { id: number; kind: string }[] | undefined;
   if (creating || "mediaIds" in b) {
-    media = ownUploads(farmer.id, b.mediaIds).filter(m => m.kind !== "audio");
-    const photos = media.filter(m => m.kind === "image"), videos = media.filter(m => m.kind === "video");
+    media = ownUploads(farmer.id, b.mediaIds);
+    const photos = media.filter(m => m.kind === "image"), videos = media.filter(m => m.kind === "video"), voices = media.filter(m => m.kind === "audio");
     if (photos.length < 1) return { error: "Please add at least one photo.", field: "media" };
     if (photos.length > MAX_PHOTOS) return { error: `At most ${MAX_PHOTOS} photos.`, field: "media" };
     if (videos.length > 1) return { error: "Only one video per post.", field: "media" };
+    if (voices.length > 1) return { error: "Only one voice description per post.", field: "media" };
   }
   return { cols, media };
 }

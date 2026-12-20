@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../api/api.dart';
 import '../api/models.dart';
+import '../config.dart';
 import '../l10n.dart';
 import '../services/cache.dart';
 import '../services/location.dart';
@@ -14,7 +15,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/post_card.dart';
-import '../widgets/voice_input.dart';
+import '../widgets/voice_recorder.dart';
 import 'buy_screens.dart';
 import 'insights_screen.dart';
 
@@ -118,6 +119,12 @@ class _AddPostScreenState extends State<AddPostScreen> {
   String? availableFrom;
   bool organic = false, busy = false;
   double? lat, lng;
+  String? placeLabel;              // full address of the GPS point, when taken
+  bool locating = false;
+  // voice description: an existing one (editing) and/or a new recording
+  int? voiceUploadId;
+  String? voiceUrl;
+  File? voiceFile;
   String progress = '';
   List<String> units = const ['kg', 'quintal', 'ton', 'count', 'litre', 'dozen', 'bunch', 'acre'];
 
@@ -135,7 +142,10 @@ class _AddPostScreenState extends State<AddPostScreen> {
       unit = e.unit;
       availableFrom = e.availableFrom;
       organic = e.organic;
-      for (final m in e.media) { media.add(_Media(kind: m['kind'], uploadId: m['id'], url: m['url'])); }
+      for (final m in e.media) {
+        if (m['kind'] == 'audio') { voiceUploadId = m['id']; voiceUrl = m['url']; }
+        else { media.add(_Media(kind: m['kind'], uploadId: m['id'], url: m['url'])); }
+      }
       _loadItemForEdit(e);
     }
     _loadMarkets();
@@ -224,11 +234,18 @@ class _AddPostScreenState extends State<AddPostScreen> {
         final r = await api.upload(m.file!);
         media[i] = m.uploaded((r['id'] as num).toInt());
       }
+      if (voiceFile != null) {
+        setState(() => progress = context.tr('uploading'));
+        final r = await api.upload(voiceFile!, asAudio: true);
+        voiceUploadId = (r['id'] as num).toInt();
+        voiceFile = null;
+        voiceUrl = AppConfig.url(r['url'] as String?);
+      }
       setState(() => progress = '');
       final body = {
         'itemId': item!.id, 'quantity': double.parse(qtyC.text), 'unit': unit, 'price': double.parse(priceC.text),
         'description': descC.text, 'availableFrom': availableFrom, 'organic': organic,
-        'mediaIds': media.map((m) => m.uploadId).toList(),
+        'mediaIds': [...media.map((m) => m.uploadId), if (voiceUploadId != null) voiceUploadId],
         if (lat != null) 'lat': lat, if (lng != null) 'lng': lng,
       };
       if (editing) { await api.patch('/api/posts/${widget.edit!.id}', body); }
@@ -351,22 +368,27 @@ class _AddPostScreenState extends State<AddPostScreen> {
     final s = context.read<AppState>();
     final u = s.user!;
     return ListView(padding: const EdgeInsets.all(16), children: [
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: TextField(controller: descC, minLines: 4, maxLines: 8, maxLength: 1500, style: const TextStyle(fontSize: 18), decoration: InputDecoration(labelText: context.tr('description'), alignLabelWithHint: true))),
-        const SizedBox(width: 8),
-        VoiceInputButton(controller: descC),
-      ]),
-      const SizedBox(height: 10),
+      // speak in any language: works on every phone (it is a recording, not speech-to-text)
+      VoiceRecorderBox(file: voiceFile, url: voiceFile == null ? voiceUrl : null, onFile: (f) => setState(() {
+        voiceFile = f;
+        if (f == null) { voiceUploadId = null; voiceUrl = null; }
+      })),
+      const SizedBox(height: 12),
+      TextField(controller: descC, minLines: 3, maxLines: 8, maxLength: 1500, style: const TextStyle(fontSize: 18), decoration: InputDecoration(labelText: context.tr('description'), alignLabelWithHint: true)),
+      const SizedBox(height: 6),
       Card(child: ListTile(
-        leading: const Icon(Icons.place, color: AppTheme.green, size: 30),
-        title: Text([u.village, u.taluk, s.districtName(u.district)].where((x) => x != null && x.isNotEmpty).join(', '), style: const TextStyle(fontSize: 17)),
-        subtitle: Text(lat != null ? context.tr('location_saved') : context.tr('use_location')),
+        leading: locating ? const SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3)) : const Icon(Icons.place, color: AppTheme.green, size: 30),
+        title: Text(placeLabel ?? [u.village, u.taluk, s.districtName(u.district)].where((x) => x != null && x.isNotEmpty).join(', '), style: const TextStyle(fontSize: 17)),
+        subtitle: Text(context.tr(locating ? 'getting_location' : lat != null ? 'location_saved' : 'use_location')),
         trailing: const Icon(Icons.my_location),
-        onTap: () async {
-          final p = await currentPosition();
+        onTap: locating ? null : () async {
+          setState(() => locating = true);
+          final r = await findLocation();
           if (!mounted) return;
-          if (p == null) { snack(context, context.tr('location_failed'), error: true); return; }
-          setState(() { lat = p.latitude; lng = p.longitude; });
+          setState(() => locating = false);
+          final p = r.position;
+          if (p == null) { snack(context, context.tr(locationProblemKey(r.problem)), error: true); return; }
+          setState(() { lat = p.latitude; lng = p.longitude; placeLabel = r.label; });
           snack(context, context.tr('location_saved'));
         },
       )),
@@ -375,7 +397,7 @@ class _AddPostScreenState extends State<AddPostScreen> {
       Card(color: AppTheme.greenLight, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (item != null) Text('${item!.names.emoji ?? ''} ${item!.names.name(context.kn)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
         Text('${qtyC.text} ${context.unit(unit)} · ${rupees(double.tryParse(priceC.text) ?? 0)} / ${context.unit(unit)}', style: const TextStyle(fontSize: 18)),
-        Text('📷 $photoCount  ${hasVideo ? "🎬 1" : ""}  ${organic ? "🌿" : ""}  ${availableFrom != null ? "📅 $availableFrom" : ""}', style: const TextStyle(fontSize: 16)),
+        Text('📷 $photoCount  ${hasVideo ? "🎬 1" : ""}  ${voiceFile != null || voiceUrl != null ? "🎤 1" : ""}  ${organic ? "🌿" : ""}  ${availableFrom != null ? "📅 $availableFrom" : ""}', style: const TextStyle(fontSize: 16)),
       ]))),
     ]);
   }

@@ -34,7 +34,7 @@ class PushService {
       debugPrint('[push] Firebase not set up: $e');
     }
     try {
-      await _local.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+      await _local.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_notify')),
           onDidReceiveNotificationResponse: (r) { if (r.payload != null) onOpen?.call(Uri.splitQueryString(r.payload!)); });
       await _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(_channel);
     } catch (_) {}

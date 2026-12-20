@@ -58,14 +58,17 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadMeta() async {
+  /// Districts, helpline, Google sign-in on/off. Asked again by the district picker when the first try failed.
+  Future<bool> loadMeta() async {
     Map<String, dynamic>? m;
     try { m = await api.get('/api/meta'); await Cache.write('meta', m); } catch (_) { final c = await Cache.read('meta'); if (c != null) m = Map<String, dynamic>.from(c); }
-    if (m == null) return;
+    if (m == null) return false;
     districts = ((m['districts'] as List?) ?? []).map((e) => District.fromJson(Map<String, dynamic>.from(e))).toList()
       ..sort((a, b) => a.en.compareTo(b.en));
     helpline = m['helpline'];
     googleSignIn = m['googleSignIn'] == true;
+    notifyListeners();
+    return districts.isNotEmpty;
   }
 
   Future<void> setLang(String l) async {

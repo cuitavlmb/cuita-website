@@ -43,11 +43,12 @@ class Api {
   Future<Map<String, dynamic>> delete(String path) => _send(() => _client.delete(_uri(path), headers: _headers));
 
   /// Upload one file (photo / video / voice note). Retries twice on a broken connection (slow village networks).
-  Future<Map<String, dynamic>> upload(File file, {void Function(double)? onProgress}) async {
+  /// [asAudio]: a voice recording (its MP4 container must not be taken for a video by the server).
+  Future<Map<String, dynamic>> upload(File file, {bool asAudio = false}) async {
     ApiException? last;
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
-        final req = http.MultipartRequest('POST', _uri('/api/uploads'));
+        final req = http.MultipartRequest('POST', _uri('/api/uploads', asAudio ? {'as': 'audio'} : null));
         if (token != null) req.headers['Authorization'] = 'Bearer $token';
         req.headers['X-Client'] = 'app';
         final name = file.path.split(Platform.pathSeparator).last;

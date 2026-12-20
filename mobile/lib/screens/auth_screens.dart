@@ -149,10 +149,52 @@ class PlaceFields extends StatefulWidget {
 
 class _PlaceFieldsState extends State<PlaceFields> {
   bool locating = false, located = false;
+  String? address;
+
+  /// GPS → full address → fill district, taluk and village (the person can still change them).
+  Future<void> _useLocation() async {
+    final s = context.read<AppState>();
+    setState(() => locating = true);
+    final r = await findLocation();
+    final p = r.position;
+    if (!mounted) return;
+    setState(() { locating = false; located = p != null; address = p == null ? null : r.label; });
+    if (p == null) { snack(context, context.tr(locationProblemKey(r.problem)), error: true); return; }
+    widget.onGps(p.latitude, p.longitude);
+    if (s.districts.isEmpty) await s.loadMeta();
+    if (!mounted) return;
+    final a = r.address;
+    // district: by the name in the address, else the nearest district centre
+    if (s.districts.isNotEmpty) {
+      final byName = a?.district == null ? null : s.districts.where((d) => d.matches(a!.district!)).firstOrNull;
+      final near = [...s.districts]..sort((x, y) => ((x.lat - p.latitude).abs() + (x.lng - p.longitude).abs()).compareTo((y.lat - p.latitude).abs() + (y.lng - p.longitude).abs()));
+      widget.onDistrict((byName ?? near.first).key);
+    }
+    if (a != null) {
+      if (a.town != null && a.town != a.village) widget.taluk.text = a.town!;
+      if (a.village != null) widget.village.text = a.village!;
+    }
+    snack(context, context.tr('location_saved'));
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // first: one tap fills everything below
+      OutlinedButton.icon(
+        onPressed: locating ? null : _useLocation,
+        icon: locating ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(located ? Icons.check_circle : Icons.my_location),
+        label: Text(context.tr(located ? 'location_saved' : 'use_location')),
+      ),
+      if (address != null) Container(
+        margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: AppTheme.greenLight, borderRadius: BorderRadius.circular(12)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('📍', style: TextStyle(fontSize: 20)), const SizedBox(width: 8),
+          Expanded(child: Text(address!, style: const TextStyle(fontSize: 16))),
+        ])),
+      const SizedBox(height: 14),
       InkWell(onTap: () async { final d = await pickDistrict(context); if (d != null) widget.onDistrict(d); }, child: InputDecorator(
           decoration: InputDecoration(labelText: context.tr('district'), prefixIcon: const Icon(Icons.map), suffixIcon: const Icon(Icons.arrow_drop_down, size: 32)),
           child: Text(widget.district == null ? context.tr('choose_district') : s.districtName(widget.district), style: TextStyle(fontSize: 19, color: widget.district == null ? Colors.black45 : Colors.black)))),
@@ -160,25 +202,6 @@ class _PlaceFieldsState extends State<PlaceFields> {
       TextField(controller: widget.taluk, textCapitalization: TextCapitalization.words, style: const TextStyle(fontSize: 19), decoration: InputDecoration(labelText: context.tr('taluk'), prefixIcon: const Icon(Icons.location_city))),
       const SizedBox(height: 14),
       TextField(controller: widget.village, textCapitalization: TextCapitalization.words, style: const TextStyle(fontSize: 19), decoration: InputDecoration(labelText: context.tr('village'), prefixIcon: const Icon(Icons.home))),
-      const SizedBox(height: 10),
-      OutlinedButton.icon(
-        onPressed: locating ? null : () async {
-          setState(() => locating = true);
-          final p = await currentPosition();
-          if (!mounted) return;
-          setState(() { locating = false; located = p != null; });
-          if (p == null) { snack(context, context.tr('location_failed'), error: true); return; }
-          widget.onGps(p.latitude, p.longitude);
-          // fill the district from GPS when not chosen yet: the nearest district centre
-          if (widget.district == null && s.districts.isNotEmpty) {
-            final near = [...s.districts]..sort((a, b) => ((a.lat - p.latitude).abs() + (a.lng - p.longitude).abs()).compareTo((b.lat - p.latitude).abs() + (b.lng - p.longitude).abs()));
-            widget.onDistrict(near.first.key);
-          }
-          snack(context, context.tr('location_saved'));
-        },
-        icon: locating ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(located ? Icons.check_circle : Icons.my_location),
-        label: Text(context.tr(located ? 'location_saved' : 'use_location')),
-      ),
     ]);
   }
 }

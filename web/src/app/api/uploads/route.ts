@@ -10,7 +10,8 @@ export async function POST(req: NextRequest) {
   let file: File | null = null;
   try { const f = (await req.formData()).get("file"); file = f instanceof File ? f : null; } catch { /* not multipart */ }
   if (!file) return err(400, "No file was sent.");
-  const r = saveUpload(Buffer.from(await file.arrayBuffer()), { userId: a.value.id });
+  // ?as=audio: a voice note (its MP4 container must not be taken for a video)
+  const r = saveUpload(Buffer.from(await file.arrayBuffer()), { userId: a.value.id }, undefined, { asAudio: req.nextUrl.searchParams.get("as") === "audio" });
   if ("error" in r) return err(400, r.error);
   return NextResponse.json(r, { status: 201 });
 }

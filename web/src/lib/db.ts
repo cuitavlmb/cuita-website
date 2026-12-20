@@ -110,8 +110,9 @@ CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY,
   chat_id INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
   sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  type TEXT NOT NULL CHECK (type IN ('text','image','audio')),
+  type TEXT NOT NULL CHECK (type IN ('text','image','audio','location')),
   text TEXT, upload_id INTEGER REFERENCES uploads(id),
+  lat REAL, lng REAL,                   -- type 'location' (text = address)
   read_at TEXT,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -162,6 +163,30 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE TABLE IF NOT EXISTS settings ( key TEXT PRIMARY KEY, value TEXT );
 `;
 
+/** Databases made before location messages: rebuild `messages` once (SQLite cannot change a CHECK constraint). */
+function migrateMessages(db: Database.Database) {
+  const cols = db.prepare(`PRAGMA table_info(messages)`).all() as { name: string }[];
+  if (cols.some(c => c.name === "lat")) return;
+  db.pragma("foreign_keys = OFF");
+  db.transaction(() => {
+    db.exec(`CREATE TABLE messages_v2 (
+      id INTEGER PRIMARY KEY,
+      chat_id INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+      sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      type TEXT NOT NULL CHECK (type IN ('text','image','audio','location')),
+      text TEXT, upload_id INTEGER REFERENCES uploads(id),
+      lat REAL, lng REAL,
+      read_at TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+    INSERT INTO messages_v2 (id,chat_id,sender_id,type,text,upload_id,read_at,created_at)
+      SELECT id,chat_id,sender_id,type,text,upload_id,read_at,created_at FROM messages;
+    DROP TABLE messages;
+    ALTER TABLE messages_v2 RENAME TO messages;
+    CREATE INDEX IF NOT EXISTS messages_chat ON messages(chat_id, id);`);
+  })();
+  db.pragma("foreign_keys = ON");
+}
+
 function seed(db: Database.Database) {
   // databases made before price_basis existed
   const cols = db.prepare(`PRAGMA table_info(items)`).all() as { name: string }[];
@@ -198,6 +223,7 @@ function open(): Database.Database {
   db.function("dist_km", { deterministic: true }, (a: unknown, b: unknown, c: unknown, d: unknown) =>
     a == null || b == null || c == null || d == null ? null : distanceKm(Number(a), Number(b), Number(c), Number(d)));
   db.exec(SCHEMA);
+  migrateMessages(db);
   seed(db);
   return db;
 }

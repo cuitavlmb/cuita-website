@@ -12,3 +12,4 @@ mobile/android/key.properties
 mobile/android/app/google-services.json
 *.jks
 *.tsbuildinfo
+release/

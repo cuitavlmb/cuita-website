@@ -85,8 +85,14 @@ Future<bool> confirm(BuildContext context, String question) async =>
         )) ?? false;
 
 /// Pick a district from a searchable list. Returns the key.
-Future<String?> pickDistrict(BuildContext context) {
+/// If the list could not be downloaded when the app opened (no internet then), it is downloaded again here.
+Future<String?> pickDistrict(BuildContext context) async {
   final s = context.read<AppState>();
+  if (s.districts.isEmpty && !await s.loadMeta()) {
+    if (context.mounted) snack(context, trKey('no_districts', s.kannada), error: true);
+    return null;
+  }
+  if (!context.mounted) return null;
   return showModalBottomSheet<String>(context: context, isScrollControlled: true, builder: (c) {
     var q = '';
     return StatefulBuilder(builder: (c, set) {

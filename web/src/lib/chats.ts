@@ -15,7 +15,8 @@ export function isBlockedBetween(a: number, b: number): boolean {
 }
 
 export function shapeMessage(r: any) {
-  return { id: r.id, chatId: r.chat_id, senderId: r.sender_id, type: r.type, text: r.text, url: r.filename ? fileUrl(r.filename) : null, readAt: r.read_at, createdAt: r.created_at };
+  return { id: r.id, chatId: r.chat_id, senderId: r.sender_id, type: r.type, text: r.text, url: r.filename ? fileUrl(r.filename) : null,
+    lat: r.lat ?? null, lng: r.lng ?? null, readAt: r.read_at, createdAt: r.created_at };
 }
 
 export const MSG_SELECT = `SELECT m.*, up.filename FROM messages m LEFT JOIN uploads up ON up.id=m.upload_id`;

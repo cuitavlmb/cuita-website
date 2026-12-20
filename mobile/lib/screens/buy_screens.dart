@@ -14,7 +14,6 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/media.dart';
 import '../widgets/post_card.dart';
-import '../widgets/voice_input.dart';
 import 'chat_screens.dart';
 import 'insights_screen.dart';
 import 'sell_screens.dart';
@@ -101,8 +100,9 @@ class _FeedScreenState extends State<FeedScreen> {
         Wrap(spacing: 8, children: [for (final s in ['near', 'new', 'cheap']) ChoiceChip(label: Text(context.tr('sort_$s'), style: const TextStyle(fontSize: 17)), selected: sort == s, onSelected: (_) => upd(() => sort = s))]),
         SwitchListTile(contentPadding: EdgeInsets.zero, title: Text('🌿 ${context.tr('organic_only')}', style: const TextStyle(fontSize: 18)), value: organic, onChanged: (v) => upd(() => organic = v)),
         OutlinedButton.icon(icon: Icon(lat != null ? Icons.check_circle : Icons.my_location), label: Text(context.tr(lat != null ? 'location_saved' : 'use_location')), onPressed: () async {
-          final p = await currentPosition();
-          if (p != null) { upd(() { lat = p.latitude; lng = p.longitude; }); } else if (c.mounted) { snack(c, trKey('location_failed', context.knRead), error: true); }
+          final r = await findLocation(withAddress: false);
+          final p = r.position;
+          if (p != null) { upd(() { lat = p.latitude; lng = p.longitude; }); } else if (c.mounted) { snack(c, trKey(locationProblemKey(r.problem), context.knRead), error: true); }
         }),
         const SizedBox(height: 12),
         ElevatedButton(onPressed: () => Navigator.pop(c), child: Text(context.tr('done'))),
@@ -121,7 +121,6 @@ class _FeedScreenState extends State<FeedScreen> {
             decoration: InputDecoration(hintText: context.tr('search_hint'), prefixIcon: const Icon(Icons.search), contentPadding: const EdgeInsets.symmetric(vertical: 12),
                 suffixIcon: searchC.text.isEmpty ? null : IconButton(icon: const Icon(Icons.clear), onPressed: () { searchC.clear(); _load(); })))),
         const SizedBox(width: 6),
-        VoiceInputButton(controller: searchC, replace: true, onDone: _load),
         IconButton.filledTonal(iconSize: 28, onPressed: _filters, icon: Badge(isLabelVisible: maxKm != null || sort != 'near' || organic, child: const Icon(Icons.tune))),
       ])),
       if (widget.itemId == null && markets.isNotEmpty) SizedBox(height: 50, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
@@ -235,6 +234,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           if (p.organic) _line('🌿', context.tr('organic')),
           _line('📅', p.availableFrom == null ? context.tr('available_now') : '${context.tr('ready_on')}: ${p.availableFrom}'),
           _line('📍', [p.place(kn), if (p.km != null) '${p.km!.round()} ${context.tr('km_away')}'].join(' · ')),
+          // the village area only: the farmer's exact GPS point is never shown (ask in chat to share the location)
+          Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+            icon: const Icon(Icons.map), label: Text(context.tr('view_on_map'), style: const TextStyle(fontSize: 17)),
+            onPressed: () => launchUrl(mapsSearch([p.village, p.taluk, p.districtEn, 'Karnataka'].where((x) => x != null && x.isNotEmpty).join(', ')), mode: LaunchMode.externalApplication))),
+          if (p.voice != null) Card(color: const Color(0xFFFFF8E1), margin: const EdgeInsets.only(top: 6), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('🎤 ${context.tr(owner ? 'voice_desc' : 'listen_farmer')}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            AudioBubble(url: p.voice!, color: AppTheme.green),
+          ]))),
           if (p.description != null && p.description!.isNotEmpty) ...[const SizedBox(height: 10), Text(p.description!, style: const TextStyle(fontSize: 18, height: 1.4))],
           const Divider(height: 32),
           if (!owner) Row(children: [

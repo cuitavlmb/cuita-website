@@ -36,8 +36,10 @@ export interface SavedUpload { id: number; kind: Kind; url: string; mime: string
 export const fileUrl = (filename: string) => `/api/files/${filename}`;
 
 /** Store a file; `want` limits which kinds are accepted (e.g. chat voice note = audio). */
-export function saveUpload(buf: Buffer, owner: { userId?: number; adminId?: number }, want?: Kind[]): SavedUpload | { error: string } {
-  const t = sniff(buf);
+export function saveUpload(buf: Buffer, owner: { userId?: number; adminId?: number }, want?: Kind[], opts?: { asAudio?: boolean }): SavedUpload | { error: string } {
+  let t = sniff(buf);
+  // Android voice recordings are AAC in an MP4 container (brand isom/mp42), which looks like a video. The app marks them.
+  if (t && opts?.asAudio && t.kind === "video" && t.ext !== "webm") t = { kind: "audio", ext: "m4a", mime: "audio/mp4" };
   if (!t) return { error: "This file type is not supported. Send a photo (JPG/PNG), an MP4 video or a voice note." };
   if (want && !want.includes(t.kind)) return { error: `Please send a ${want.join(" or ")}.` };
   if (buf.length > LIMITS[t.kind]) return { error: `File is too big (max ${LIMITS[t.kind] / 1024 / 1024} MB for a ${t.kind}).` };

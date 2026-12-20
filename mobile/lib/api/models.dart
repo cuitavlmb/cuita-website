@@ -21,7 +21,14 @@ class User {
 class District {
   final String key, en, kn;
   final double lat, lng;
-  District.fromJson(Map<String, dynamic> j) : key = j['key'], en = j['en'], kn = j['kn'], lat = _dbl(j['lat'])!, lng = _dbl(j['lng'])!;
+  final List<String> aliases;      // old spellings, e.g. "mysore", "belgaum"
+  District.fromJson(Map<String, dynamic> j)
+      : key = j['key'], en = j['en'], kn = j['kn'], lat = _dbl(j['lat'])!, lng = _dbl(j['lng'])!,
+        aliases = ((j['aliases'] as List?) ?? []).map((e) => '$e').toList();
+  bool matches(String name) {
+    final n = name.toLowerCase().replaceAll(RegExp(r'\s+district$'), '').trim();
+    return n == en.toLowerCase() || n == kn || n == key.replaceAll('_', ' ') || aliases.contains(n);
+  }
 }
 
 /// Names in both languages + emoji/picture (items, markets, post items).
@@ -90,7 +97,7 @@ class Post {
   final double quantity, price;
   final double? pricePerKg, km;
   final String unit, status, expiresAt, createdAt;
-  final String? description, availableFrom, village, taluk, district, districtEn, districtKn, video;
+  final String? description, availableFrom, village, taluk, district, districtEn, districtKn, video, voice;
   final bool organic;
   final Farmer farmer;
   final List<String> photos;
@@ -100,7 +107,7 @@ class Post {
         item = Named.fromJson(Map<String, dynamic>.from(j['item'])), quantity = _dbl(j['quantity'])!, price = _dbl(j['price'])!,
         pricePerKg = _dbl(j['pricePerKg']), km = _dbl(j['km']), unit = j['unit'], status = j['status'], expiresAt = j['expiresAt'] ?? '', createdAt = j['createdAt'] ?? '',
         description = j['description'], availableFrom = j['availableFrom'], village = j['village'], taluk = j['taluk'], district = j['district'],
-        districtEn = j['districtEn'], districtKn = j['districtKn'], video = AppConfig.url(j['video']), organic = _bool(j['organic']),
+        districtEn = j['districtEn'], districtKn = j['districtKn'], video = AppConfig.url(j['video']), voice = AppConfig.url(j['voice']), organic = _bool(j['organic']),
         farmer = Farmer.fromJson(Map<String, dynamic>.from(j['farmer'])),
         photos = ((j['photos'] as List?) ?? []).map((e) => AppConfig.url('$e')!).toList(),
         media = ((j['media'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e)).toList();

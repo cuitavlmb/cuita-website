@@ -164,9 +164,13 @@ class _ItemPriceScreenState extends State<ItemPriceScreen> {
     final text = kn
         ? 'ಇಂದು $name ಬೆಲೆ, $per $lo ರಿಂದ $hi ರೂಪಾಯಿ. ಸರಾಸರಿ $avg ರೂಪಾಯಿ.'
         : 'Today $name price is $lo to $hi rupees $per. Average $avg rupees.';
-    await tts.setLanguage(kn ? 'kn-IN' : 'en-IN');
+    // Phones without a Kannada voice: speak the English sentence instead of staying silent.
+    var useKn = kn;
+    if (kn) { try { useKn = (await tts.isLanguageAvailable('kn-IN')) == true; } catch (_) { useKn = false; } }
+    final en = 'Today ${item.names.en} price is $lo to $hi rupees ${m.perKg ? 'per kilo' : m.basis == 'head' ? 'per animal' : ''}. Average $avg rupees.';
+    await tts.setLanguage(useKn ? 'kn-IN' : 'en-IN');
     await tts.setSpeechRate(0.42);
-    await tts.speak(text);
+    await tts.speak(useKn ? text : en);
   }
 
   @override

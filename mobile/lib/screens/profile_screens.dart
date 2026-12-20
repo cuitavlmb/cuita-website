@@ -31,6 +31,7 @@ class ProfileScreen extends StatelessWidget {
           Row(children: [Flexible(child: Text(u.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold))), if (u.verified) const Padding(padding: EdgeInsets.only(left: 6), child: VerifiedBadge())]),
           Text(context.tr(u.isFarmer ? 'farmer' : 'buyer'), style: const TextStyle(fontSize: 16, color: AppTheme.green, fontWeight: FontWeight.w600)),
           if (u.phone != null) Text('📞 ${u.phone}', style: const TextStyle(fontSize: 16)),
+          if (u.email != null) Text('✉️ ${u.email}', style: const TextStyle(fontSize: 15)),
           Text('📍 ${[u.village, u.taluk, s.districtName(u.district)].where((x) => x != null && x.isNotEmpty).join(', ')}', style: const TextStyle(fontSize: 16)),
         ])),
       ]))),

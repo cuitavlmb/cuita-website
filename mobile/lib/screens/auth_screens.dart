@@ -42,8 +42,9 @@ class WelcomeScreen extends StatelessWidget {
     return Scaffold(body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
       const Align(alignment: Alignment.centerRight, child: LangSwitch()),
       const SizedBox(height: 20),
-      const Center(child: Text('🌾', style: TextStyle(fontSize: 84))),
-      Center(child: Text(context.tr('app_name'), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: AppTheme.green))),
+      Center(child: ClipRRect(borderRadius: BorderRadius.circular(34), child: Image.asset('assets/logo.png', width: 150, height: 150))),
+      const SizedBox(height: 12),
+      Center(child: Text(context.tr('app_name'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: AppTheme.green))),
       const SizedBox(height: 6),
       Center(child: Text(context.tr('tagline'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, color: Colors.black54))),
       const SizedBox(height: 36),

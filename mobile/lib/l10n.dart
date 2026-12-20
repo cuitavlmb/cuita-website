@@ -7,7 +7,7 @@ import 'state/app_state.dart';
 /// Usage: context.tr('sell')
 const Map<String, List<String>> _t = {
   // [kannada, english]
-  'app_name': ['ರೈತ ಸಂತೆ', 'Raitha Santhe'],
+  'app_name': ['ನಮ್ಮ ರೈತರ ಮಾರುಕಟ್ಟೆ', 'Namma Raithara Marukatte'],
   'tagline': ['ರೈತರಿಂದ ನೇರವಾಗಿ ಖರೀದಿಸಿ, ನೇರವಾಗಿ ಮಾರಿ', 'Buy and sell directly, farmer to buyer'],
   'i_am_farmer': ['ನಾನು ರೈತ', 'I am a Farmer'],
   'i_am_farmer_sub': ['ನನ್ನ ಬೆಳೆ / ಪಶು ಮಾರಾಟ ಮಾಡಲು', 'I want to sell my crops / animals'],

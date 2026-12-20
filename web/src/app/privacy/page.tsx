@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Privacy Policy · Raitha Santhe" };
+export const metadata: Metadata = { title: "Privacy Policy · Namma Raithara Marukatte" };
 
 // Privacy policy (needed by Google Sign-In and the Play Store). Kannada first, then English.
 export default function Privacy() {
   return (
     <main className="adm" style={{ maxWidth: 820, lineHeight: 1.6 }}>
-      <h1>🌾 ರೈತ ಸಂತೆ — ಗೌಪ್ಯತಾ ನೀತಿ</h1>
+      <h1>ನಮ್ಮ ರೈತರ ಮಾರುಕಟ್ಟೆ — ಗೌಪ್ಯತಾ ನೀತಿ</h1>
       <p className="muted">ಕೊನೆಯ ಬದಲಾವಣೆ: 20 ಡಿಸೆಂಬರ್ 2026</p>
       <div className="card">
         <h3>ನಾವು ಯಾವ ಮಾಹಿತಿ ಇಡುತ್ತೇವೆ</h3>
@@ -27,8 +27,8 @@ export default function Privacy() {
         <p>ಖಾತೆ ಮತ್ತು ಮಾಹಿತಿ ಅಳಿಸಲು ಆ್ಯಪ್‌ನ ಸಹಾಯವಾಣಿಗೆ ಕರೆ ಮಾಡಿ ಅಥವಾ <a href="mailto:cuita.vlmb@gmail.com">cuita.vlmb@gmail.com</a> ಗೆ ಬರೆಯಿರಿ. 7 ದಿನಗಳಲ್ಲಿ ಅಳಿಸುತ್ತೇವೆ.</p>
       </div>
 
-      <h1>Raitha Santhe — Privacy Policy</h1>
-      <p className="muted">Last updated: 20 December 2026. Raitha Santhe is run by CUITA Tech Solutions.</p>
+      <h1>Namma Raithara Marukatte — Privacy Policy</h1>
+      <p className="muted">Last updated: 20 December 2026. Namma Raithara Marukatte is run by CUITA Tech Solutions.</p>
       <div className="card">
         <h3>What we collect</h3>
         <ul>

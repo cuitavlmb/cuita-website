@@ -34,7 +34,7 @@ export default function AdminPage() {
   return (
     <div className="adm">
       <header>
-        <h1>🌾 Raitha Santhe · Admin</h1>
+        <h1><img src="/logo.png" alt="" width={34} height={34} style={{ verticalAlign: "middle", borderRadius: 8, marginRight: 8 }} />Namma Raithara Marukatte · Admin</h1>
         <span className="muted">{stats?.admin}</span>
         <button className="btn ghost" onClick={() => api("/api/admin/logout", { method: "POST" }).then(() => setState("login"))}>Log out</button>
       </header>
@@ -131,12 +131,15 @@ function Users() {
   const patch = (id: number, json: any) => api(`/api/admin/users/${id}`, { method: "PATCH", json }).then(load);
   return (
     <div className="card">
-      <div className="row"><input placeholder="Search name, phone, village" value={q} onChange={e => setQ(e.target.value)} />
+      <div className="row"><input placeholder="Search name, phone, email, village" value={q} onChange={e => setQ(e.target.value)} />
         <select value={role} onChange={e => setRole(e.target.value)}><option value="">All</option><option value="farmer">Farmers</option><option value="buyer">Buyers</option></select></div>
-      <table><thead><tr><th>Name</th><th>Role</th><th>Phone</th><th>Place</th><th>Posts</th><th>Reports</th><th></th></tr></thead><tbody>
+      <table><thead><tr><th>Name</th><th>Role</th><th>Phone</th><th>Email</th><th>Login</th><th>Place</th><th>Posts</th><th>Reports</th><th></th></tr></thead><tbody>
         {users.map(u => <tr key={u.id}>
           <td>{u.name} {u.verified ? <span className="pill green">✓ verified</span> : null} {u.blocked ? <span className="pill red">blocked</span> : null}<div className="muted">joined {u.created_at.slice(0, 10)}</div></td>
-          <td>{u.role}</td><td>{u.phone || "—"}</td><td>{[u.village, u.taluk, u.district].filter(Boolean).join(", ")}</td>
+          <td>{u.role}</td><td>{u.phone || <span className="pill red">no phone yet</span>}</td>
+          <td>{u.email ? <a href={`mailto:${u.email}`}>{u.email}</a> : "—"}</td>
+          <td>{[u.google_linked ? "Google" : null, u.has_password ? "Phone + password" : null].filter(Boolean).join(" · ") || "—"}</td>
+          <td>{[u.village, u.taluk, u.district].filter(Boolean).join(", ")}</td>
           <td>{u.active_posts}</td><td>{u.reports}</td>
           <td><button className="btn ghost" onClick={() => patch(u.id, { verified: !u.verified })}>{u.verified ? "Unverify" : "Verify"}</button>{" "}
             <button className={`btn ${u.blocked ? "ghost" : "danger"}`} onClick={() => (u.blocked || confirm(`Block ${u.name}? They will be logged out.`)) && patch(u.id, { blocked: !u.blocked })}>{u.blocked ? "Unblock" : "Block"}</button></td>

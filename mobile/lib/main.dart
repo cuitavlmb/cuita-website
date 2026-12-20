@@ -26,7 +26,13 @@ class RaithaApp extends StatelessWidget {
     final s = context.watch<AppState>();
     Widget home;
     if (!s.ready) {
-      home = const Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('🌾', style: TextStyle(fontSize: 80)), SizedBox(height: 16), CircularProgressIndicator()])));
+      home = Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ClipRRect(borderRadius: BorderRadius.circular(36), child: Image.asset('assets/logo.png', width: 160, height: 160)),
+        const SizedBox(height: 18),
+        const Text('ನಮ್ಮ ರೈತರ ಮಾರುಕಟ್ಟೆ', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFF2E7D32))),
+        const SizedBox(height: 18),
+        const CircularProgressIndicator(),
+      ])));
     } else if (!s.loggedIn) {
       home = s.chosenRole == null ? const WelcomeScreen() : const LoginScreen();
       // logged out (or the login expired) while a screen like a chat was open: close it, show login
@@ -38,7 +44,7 @@ class RaithaApp extends StatelessWidget {
     }
     return MaterialApp(
       navigatorKey: navigatorKey,
-      title: 'Raitha Santhe',
+      title: 'Namma Raithara Marukatte',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.theme,
       // A language change rebuilds every screen with the new words.

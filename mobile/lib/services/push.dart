@@ -76,8 +76,13 @@ class PushService {
       if (idToken == null) throw Exception('Google did not give a sign-in token.');
       return (idToken, account.displayName);
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) return null;
-      throw Exception('Google sign-in failed: ${e.description ?? e.code.name}');
+      // Android reports a wrong Google Cloud setup (package / SHA-1 / test users) as "cancelled", the same as the
+      // person closing the window, so never stay silent: say what happened and how to continue.
+      final why = '${e.code.name}${e.description != null ? ': ${e.description}' : ''}';
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw Exception('Google sign-in did not finish ($why). If you did not close it yourself, please use mobile number + password.');
+      }
+      throw Exception('Google sign-in failed ($why). Please use mobile number + password.');
     }
   }
 

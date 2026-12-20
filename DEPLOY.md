@@ -276,6 +276,49 @@ Then:
 
 ---
 
+## 5b. Google Play Store (Android only)
+
+**Upload key (already created):** `C:\Users\DELL\.raitha-keys\raitha-upload.jks` (alias `upload`). The password is in `C:\Users\DELL\.raitha-keys\key.properties.backup` and in `mobile/android/key.properties` (git-ignored). **Back up the whole `.raitha-keys` folder** (Drive or a pen drive). It's needed for every future update.
+- Upload key SHA-1: `3B:F0:C3:86:BD:0C:BB:8A:74:D8:A4:53:AB:17:62:EA:D7:11:16:DE`
+- Upload key SHA-256: `E8:F6:30:78:CE:83:C3:61:31:46:24:35:DD:BD:DD:53:B6:7C:0B:71:DD:13:D9:22:1C:44:95:04:47:67:DC:99`
+
+**Build the bundle:**
+```bash
+cd C:\Users\DELL\Desktop\farmer-app\mobile
+flutter build appbundle --release --dart-define=API_BASE_URL=https://santhe.cuitatech.com --dart-define=GOOGLE_SERVER_CLIENT_ID=1073243763886-kjmmvvc21d931nt0c4k9mmbvkrjqfuuh.apps.googleusercontent.com
+```
+- Output: `mobile/build/app/outputs/bundle/release/app-release.aab`. Copy it to `release/NammaRaitharaMarukatte-<version>.aab`.
+- **Before every new upload, raise the version** in `mobile/pubspec.yaml`: `version: 1.0.0+1` → `1.0.1+2` → `1.0.2+3`… The number after `+` must always go up.
+
+**Register the keys** (once):
+1. Google Cloud (`raitha-santhe`) → Google Auth Platform → **Clients → Create client → Android** → package `com.cuita.raithasanthe` + **upload SHA-1**.
+2. Firebase (`raitha-santhe-db771`) → Project settings → Android app → **Add fingerprint** → upload SHA-1 and SHA-256.
+3. After the first upload to Play: Play Console → **Test and release → Setup → App signing** → copy the **App signing key certificate SHA-1** → add it the same way in both places (Google Cloud Android client + Firebase fingerprint). Without this, "Continue with Google" fails for people who install from the Play Store.
+
+**Play Console, first time** (https://play.google.com/console, $25 one time + identity verification):
+1. **Create app:** name *Namma Raithara Marukatte*, default language, **App**, **Free**, accept the declarations.
+2. **Dashboard → Set up your app:**
+   - Privacy policy: `https://santhe.cuitatech.com/privacy`
+   - App access: "Some functionality is restricted" → give reviewers a test **phone number + password** (create a buyer and a farmer test account).
+   - Ads: **Yes** (admin ads in the Ads tab).
+   - Content rating: fill the questionnaire (marketplace, user chat → users can interact).
+   - Target audience: **18+**.
+   - Data safety: collects name, phone number, email (Google sign-in), approximate and precise location, photos, videos, audio (voice messages), in-app messages. Purpose: app functionality. Encrypted in transit: yes. Users can request deletion: yes (helpline / email). Not sold or shared with third parties.
+   - News app: No. Government app: No. Financial features: None.
+3. **Store listing:**
+   - App name.
+   - Short description (80 characters), e.g. *"ರೈತರಿಂದ ನೇರ ಖರೀದಿ · Buy direct from Karnataka farmers"*.
+   - Full description (Kannada + English).
+   - App icon **512×512** (`logo/logo-A2.png`, resized).
+   - Feature graphic **1024×500**.
+   - **2–8 phone screenshots.**
+4. **Testing:**
+   - **Internal testing** → Create release → choose **"Use Google-generated key"** (Play App Signing) → upload the `.aab` → release notes → Save → Roll out → add tester emails → share the opt-in link.
+   - New **personal** developer accounts must run a **Closed test with at least 12 testers for 14 days** before production access. Organisation accounts don't need this.
+5. **Production** → Create release → the same `.aab` (or newer) → Review → Roll out. Google reviews it in about 1–7 days.
+
+**Phones with the old APK** (signed with the PC debug key) must **uninstall once** before installing from the Play Store or a new release-signed APK.
+
 ## 6. Test checklist after each release
 1. The icon and name **Namma Raithara Marukatte** appear on the home screen.
 2. **Farmer:** sign up → **Use my location** fills village/taluk/district → add a post with photos, video and **voice description**.

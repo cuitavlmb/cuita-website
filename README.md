@@ -54,6 +54,10 @@ The server reads Agmarknet's **"Variety-wise Daily Market Prices Data of Commodi
 - Each item has a price basis: `quintal` (the app also shows ₹/kg), `head` (animals, ₹ per animal) or `other` (e.g. coconuts, the mandi's own unit).
 - When `CATALOG_VERSION` in `catalog.ts` goes up, existing databases get the new items and aliases once (anything the admin added is kept).
 
+## Problems we hit and their fixes
+
+See **[ISSUES-AND-FIXES.md](ISSUES-AND-FIXES.md)**: prices, DNS, notifications, voice, Play Store installs and Google sign-in `[16]`.
+
 ## Deploy
 
 Step-by-step for cuita-demo-server (next to the CUITA School demo, fully separate): **[DEPLOY.md](DEPLOY.md)**. Code: branch `raitha-santhe` of `cuitavlmb/cuita-website`.

@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.next-test/
+web/data/
+web/secrets/
+web/.env*
+!web/.env.example
+*.log
+mobile/build/
+mobile/.dart_tool/
+mobile/android/key.properties
+mobile/android/app/google-services.json
+*.jks
+*.tsbuildinfo
